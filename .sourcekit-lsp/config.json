@@ -1,5 +1,0 @@
-{
-  "compilationDatabase": {
-    "searchPaths": [".", "build/macos-arm64-debug"]
-  }
-}
