@@ -1,0 +1,7 @@
+CompileFlags:
+  CompilationDatabase: .
+  Add:
+    - -Ibedrock/third_party/glfw/include
+    - -Ibedrock/include
+    - -DGLFW_INCLUDE_NONE
+    - -std=c++17

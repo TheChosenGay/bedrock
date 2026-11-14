@@ -1,0 +1,19 @@
+{
+  "version": 4,
+  "configurations": [
+    {
+      "name": "Mac",
+      "compilerPath": "/usr/bin/clang++",
+      "intelliSenseMode": "macos-clang-arm64",
+      "cppStandard": "c++17",
+      "includePath": [
+        "${workspaceFolder}/bedrock/include",
+        "${workspaceFolder}/bedrock/third_party/glfw/include"
+      ],
+      "defines": [
+        "GLFW_INCLUDE_NONE"
+      ],
+      "compileCommands": "${workspaceFolder}/compile_commands.json"
+    }
+  ]
+}
