@@ -1,8 +1,19 @@
-#include <iostream>
-#include <bedrock/engine.h>
+#include <bedrock.h>
+
+class Game : public brk::Application {
+public:
+    Game();
+    virtual ~Game();
+};
 
 
-int main() {
-    std::cout << "Hello, World! This is Redrock Game." << std::endl;
-    bedrock::run();
+Game::Game() {
+    
 }
+
+Game::~Game() {
+    
+}
+
+// 创建应用
+BRK_CREATE_APPLICATION(Game)

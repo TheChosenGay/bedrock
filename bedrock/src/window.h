@@ -1,0 +1,40 @@
+#pragma once
+
+
+
+namespace brk {
+    struct WindowProps {
+        const char* title;
+        int width;
+        int height;
+        bool vsync;
+        bool isClosed;
+    };
+    
+    WindowProps DefaultWindowProps(int width, int height, const char* title, bool vsync = false, bool isClosed = false) {
+        return {title, width, height, vsync, isClosed};
+    }
+    
+    class Window {
+        protected:
+        WindowProps props;
+        
+
+        public:
+        Window(const WindowProps& props) {
+            this->props = props;
+        }
+        virtual ~Window() {
+        }
+        
+        virtual int GetWidth() const = 0; 
+        virtual int GetHeight() const = 0;
+        virtual void SetVSync(bool enabled) = 0;
+        virtual bool IsVSync() const = 0;
+        virtual void OnUpdate() = 0;
+        virtual void Close() = 0;
+    };
+    
+
+    Window* CreateWindow(const WindowProps& props);
+}

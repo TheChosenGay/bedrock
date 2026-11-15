@@ -1,9 +1,18 @@
 #include <iostream>
-#include <bedrock/engine.h>
+#include <bedrock.h>
 
+class Editor : public brk::Application {
+public:
+    Editor();
+    virtual ~Editor();
+};
 
-int main() {
-    std::cout << "Hello, World! This is Redrock Editor." << std::endl;
-    bedrock::run();
-    return 0;
+Editor::Editor() {
+    
 }
+
+Editor::~Editor() {
+    
+}
+
+BRK_CREATE_APPLICATION(Editor);

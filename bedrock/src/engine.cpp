@@ -1,9 +1,6 @@
-#include <bedrock/engine.h>
-#include <iostream>
+#include <bedrock/core.h>
 
-namespace bedrock {
-    int run() {
-        std::cout << "Hello, World! This is Redrock Engine." << std::endl;
-        return 0;
-    }
+namespace brk {
+    
+    
 }

@@ -1,4 +1,6 @@
-add_library(bedrock SHARED src/engine.cpp)
+set(BEDROCK_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
+file(GLOB BEDROCK_SOURCES CONFIGURE_DEPENDS ${BEDROCK_SOURCE_DIR}/*.cpp)
+add_library(bedrock SHARED ${BEDROCK_SOURCES})
 
 include(cmake/BedrockDeps.cmake)
 
