@@ -5,5 +5,6 @@ add_library(bedrock SHARED ${BEDROCK_SOURCES})
 include(cmake/BedrockDeps.cmake)
 
 target_include_directories(bedrock PUBLIC include)
+target_include_directories(bedrock PUBLIC ${spdlog_SOURCE_DIR}/include)
 target_link_libraries(bedrock PRIVATE glfw)
 target_compile_definitions(bedrock PRIVATE GLFW_INCLUDE_NONE)

@@ -1,21 +1,27 @@
 [
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
-  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/application.cpp.o -c /Users/daishan/Bedrock/bedrock/src/application.cpp",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/application.cpp.o -c /Users/daishan/Bedrock/bedrock/src/application.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/application.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/application.cpp.o"
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
-  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/engine.cpp.o -c /Users/daishan/Bedrock/bedrock/src/engine.cpp",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/engine.cpp.o -c /Users/daishan/Bedrock/bedrock/src/engine.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/engine.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/engine.cpp.o"
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
-  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/glfw_window.cpp.o -c /Users/daishan/Bedrock/bedrock/src/glfw_window.cpp",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/glfw_window.cpp.o -c /Users/daishan/Bedrock/bedrock/src/glfw_window.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/glfw_window.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/glfw_window.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/log.cpp.o -c /Users/daishan/Bedrock/bedrock/src/log.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/log.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/log.cpp.o"
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
@@ -145,13 +151,55 @@
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
-  "command": "/usr/bin/c++ -I/Users/daishan/Bedrock/bedrock/include -g -std=c++17 -arch arm64 -o editor/CMakeFiles/editor.dir/src/main.cpp.o -c /Users/daishan/Bedrock/editor/src/main.cpp",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/spdlog.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/spdlog.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/spdlog.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/spdlog.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/stdout_sinks.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/stdout_sinks.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/stdout_sinks.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/stdout_sinks.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/color_sinks.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/color_sinks.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/color_sinks.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/color_sinks.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/file_sinks.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/file_sinks.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/file_sinks.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/file_sinks.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/async.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/async.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/async.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/async.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/cfg.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/cfg.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/cfg.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/cfg.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DSPDLOG_COMPILED_LIB -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include -g -std=c++17 -arch arm64 -o _deps/spdlog-build/CMakeFiles/spdlog.dir/src/bundled_fmtlib_format.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/spdlog/src/bundled_fmtlib_format.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/third_party/spdlog/src/bundled_fmtlib_format.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/spdlog-build/CMakeFiles/spdlog.dir/src/bundled_fmtlib_format.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -g -std=c++17 -arch arm64 -o editor/CMakeFiles/editor.dir/src/main.cpp.o -c /Users/daishan/Bedrock/editor/src/main.cpp",
   "file": "/Users/daishan/Bedrock/editor/src/main.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/editor/CMakeFiles/editor.dir/src/main.cpp.o"
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
-  "command": "/usr/bin/c++ -I/Users/daishan/Bedrock/bedrock/include -g -std=c++17 -arch arm64 -o game/CMakeFiles/game.dir/src/main.cpp.o -c /Users/daishan/Bedrock/game/src/main.cpp",
+  "command": "/usr/bin/c++ -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -g -std=c++17 -arch arm64 -o game/CMakeFiles/game.dir/src/main.cpp.o -c /Users/daishan/Bedrock/game/src/main.cpp",
   "file": "/Users/daishan/Bedrock/game/src/main.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/game/CMakeFiles/game.dir/src/main.cpp.o"
 }

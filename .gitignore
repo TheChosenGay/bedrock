@@ -2,3 +2,5 @@ build/
 .DS_Store
 .vscode/
 .sourcekit-lsp/
+bedrock/third_party/
+.cursorignore

@@ -1,5 +1,5 @@
 #include <bedrock/application.h>
-#include <iostream>
+#include "log.h"
 
 
 namespace brk { 
@@ -11,7 +11,7 @@ namespace brk {
     }
 
     void Application::Run() {
-        std::cout << "Running application: " << name << std::endl;
+        BRK_CORE_ERROR(name);
         while (true);
     }
 }

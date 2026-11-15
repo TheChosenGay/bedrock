@@ -8,7 +8,7 @@ public:
 
 
 Game::Game() {
-    
+    BRK_CLIENT_INFO("Game");
 }
 
 Game::~Game() {
