@@ -25,6 +25,12 @@
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/event/dispatch.cpp.o -c /Users/daishan/Bedrock/bedrock/src/event/dispatch.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/event/dispatch.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/event/dispatch.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
   "command": "/usr/bin/cc -D_GLFW_COCOA -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/src -I/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/glfw-build/src -g -std=c99 -arch arm64 -fPIC -Wall -o _deps/glfw-build/src/CMakeFiles/glfw.dir/context.c.o -c /Users/daishan/Bedrock/bedrock/third_party/glfw/src/context.c",
   "file": "/Users/daishan/Bedrock/bedrock/third_party/glfw/src/context.c",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/_deps/glfw-build/src/CMakeFiles/glfw.dir/context.c.o"

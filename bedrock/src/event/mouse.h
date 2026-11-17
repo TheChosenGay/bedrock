@@ -1,0 +1,36 @@
+#pragma once
+#include "event.h"
+
+
+namespace brk {
+    class MouseEvent : public Event {
+        public:
+        MouseEvent(double x, double y): m_x(x), m_y(y) {}
+        double GetX() const {return m_x;}
+        double GetY() const {return m_y;}
+
+        protected:
+        double m_x;
+        double m_y;
+    };
+    
+
+    class MouseButtonEvent: public MouseEvent {
+        public:
+        MouseButtonEvent(double x, double y, int button, bool isPressed): MouseEvent(x, y), m_button(button), m_isPressed(isPressed) {}
+        int GetButton() const {return m_button;}
+        protected:
+        int m_button;
+        bool m_isPressed;
+    };
+    
+    class MouseScrollEvent: public MouseEvent {
+        public:
+        MouseScrollEvent(double x, double y, double scrollX, double scrollY): MouseEvent(x, y), m_scrollX(scrollX), m_scrollY(scrollY) {}
+        double GetScrollX() const {return m_scrollX;}
+        double GetScrollY() const {return m_scrollY;}
+        protected:
+        double m_scrollX;
+        double m_scrollY;
+    };
+}

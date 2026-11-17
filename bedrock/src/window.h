@@ -9,11 +9,12 @@ namespace brk {
         int height;
         bool vsync;
         bool isClosed;
+
+        static WindowProps DefaultWindowProps(int width, int height, const char* title, bool vsync = false, bool isClosed = false) {
+            return {title, width, height, vsync, isClosed};
+        }
     };
     
-    WindowProps DefaultWindowProps(int width, int height, const char* title, bool vsync = false, bool isClosed = false) {
-        return {title, width, height, vsync, isClosed};
-    }
     
     class Window {
         protected:
@@ -33,6 +34,7 @@ namespace brk {
         virtual bool IsVSync() const = 0;
         virtual void OnUpdate() = 0;
         virtual void Close() = 0;
+        virtual bool IsClosed() const = 0;
     };
     
 
