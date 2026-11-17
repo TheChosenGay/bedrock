@@ -16,6 +16,10 @@ namespace brk {
         BRK_REGISTER_OBSERVER(KeyboardEvent, [this](const KeyboardEvent& event) {
             BRK_CORE_INFO(fmt::format("Observer: Keyboard key: {}", event.GetKeyCode()));
         });
+        
+        BRK_REGISTER_OBSERVER(WindowResizeEvent, [this](const WindowResizeEvent& event) {
+            BRK_CORE_INFO(fmt::format("Observer: Window resize: {}, {}", event.GetWidth(), event.GetHeight()));
+        });
     }
 
     Application::~Application() {

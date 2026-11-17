@@ -79,16 +79,6 @@ namespace brk {
         
         setupEventCallbacks();
 
-        glfwSetWindowUserPointer(window, (void*)&props);
-        glfwSetWindowSizeCallback(window, [](GLFWwindow* window, int width, int height) {
-            WindowProps* props = (WindowProps*)glfwGetWindowUserPointer(window);
-            props->width = width;
-            props->height = height;
-        });
-        glfwSetWindowCloseCallback(window, [](GLFWwindow* window) {
-            WindowProps* props = (WindowProps*)glfwGetWindowUserPointer(window);
-            props->isClosed = true;
-        });
         
         glfwSwapInterval(props.vsync ? 1 : 0);
     }
@@ -118,6 +108,19 @@ namespace brk {
             BRK_DISPATCH(MouseScrollEvent(x, y, xoffset, yoffset));
         });
         
+        glfwSetWindowUserPointer(window, (void*)&props);
+        glfwSetWindowSizeCallback(window, [](GLFWwindow* window, int width, int height) {
+            WindowProps* props = (WindowProps*)glfwGetWindowUserPointer(window);
+            props->width = width;
+            props->height = height;
+            BRK_DISPATCH(WindowResizeEvent(width, height));
+            glViewport(0, 0, width, height);
+        });
+        glfwSetWindowCloseCallback(window, [](GLFWwindow* window) {
+            WindowProps* props = (WindowProps*)glfwGetWindowUserPointer(window);
+            props->isClosed = true;
+            BRK_DISPATCH(WindowCloseEvent());
+        });
     }
         
 }

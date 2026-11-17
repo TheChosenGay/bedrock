@@ -13,14 +13,11 @@ namespace brk {
         int m_height;
         
 
-        BRK_EVENT_ENUM_TYPE(Window);
     };
 
     class WindowCloseEvent : public Event {
         public:
         WindowCloseEvent() {
         }
-        protected:
-        BRK_EVENT_ENUM_TYPE(Window);
     };
 }
