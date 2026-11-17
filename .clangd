@@ -4,5 +4,12 @@ CompileFlags:
     - -I/Users/daishan/Bedrock/bedrock/src
     - -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include
     - -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include
-    - -std=c++17
+    - -I/Users/daishan/Bedrock/bedrock/vendor/glad/include
     - -DGLFW_INCLUDE_NONE
+---
+If:
+  PathMatch: .*\.(cpp|cc|cxx|hpp|hh|h)$
+  PathExclude: .*/glad/.*
+CompileFlags:
+  Add:
+    - -std=c++17

@@ -1,5 +1,6 @@
 #include "window.h"
 #include <GLFW/glfw3.h>
+#include <glad/glad.h>
 #include "log.h"
 #include "event.h"
 #include "glfw_window.h"
@@ -45,6 +46,8 @@ namespace brk {
     }
     
     void GLFWWindow::OnUpdate() {
+        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
         glfwPollEvents();
         glfwSwapBuffers(window);
     }
@@ -55,7 +58,11 @@ namespace brk {
             BRK_CORE_ERROR("Failed to initialize GLFW");
             throw std::runtime_error("Failed to initialize GLFW");
         }
+        // 配合 glad 使用，设置为OpenGL 4.1 Core Profile
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+        glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+        glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+        glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
         
         window = glfwCreateWindow(props.width, props.height, props.title, nullptr, nullptr);
         if (!window) {
@@ -64,6 +71,11 @@ namespace brk {
         }
         // 设置当前window为线程上下文，后续OpenGL操作将使用该窗口的上下文
         glfwMakeContextCurrent(window);
+        
+        if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+            BRK_CORE_ERROR("Failed to initialize GLAD");
+            throw std::runtime_error("Failed to initialize GLAD");
+        }
         
         setupEventCallbacks();
 
