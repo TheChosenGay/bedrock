@@ -6,8 +6,10 @@ namespace brk {
     class MouseEvent : public Event {
         public:
         MouseEvent(double x, double y): m_x(x), m_y(y) {
-            m_eventType = EventType::Mouse;
         }
+        
+        BRK_EVENT_ENUM_TYPE(Mouse);
+        
         double GetX() const {return m_x;}
         double GetY() const {return m_y;}
 

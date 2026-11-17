@@ -2,19 +2,12 @@
 
 
 namespace brk {
-enum class EventType {
-    None,
-    Keyboard,
-    Mouse,
-};
 
+#define BRK_EVENT_ENUM_TYPE(T) public:\
 
 class Event {
     public:
-    EventType GetEventType() const {return m_eventType;}
     virtual ~Event() = default;
-    protected:
-    EventType m_eventType;
 };
 
 }

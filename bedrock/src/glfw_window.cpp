@@ -1,8 +1,7 @@
 #include "window.h"
 #include <GLFW/glfw3.h>
 #include "log.h"
-#include "event/mouse.h"
-#include "event/dispatch.h"
+#include "event.h"
 #include "glfw_window.h"
 
 
@@ -85,6 +84,7 @@ namespace brk {
     
     void GLFWWindow::setupEventCallbacks() {
         glfwSetKeyCallback(window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
+            BRK_DISPATCH(KeyboardEvent(key));
         });
         
 
@@ -96,8 +96,14 @@ namespace brk {
                 BRK_CORE_INFO(fmt::format("Mouse button pressed: {}", button));
                 BRK_DISPATCH(MouseButtonEvent(x, y, button, true));
             } else if (action == GLFW_RELEASE) {
-                BRK_DISPATCH(MouseButtonEvent(x, y, button, false));
-            }
+                BRK_DISPATCH(MouseButtonEvent(x, y, button, false)); }
+        });
+        
+        glfwSetScrollCallback(window, [](GLFWwindow* window, double xoffset, double yoffset) {
+            double x = 0.0;
+            double y = 0.0;
+            glfwGetCursorPos(window, &x, &y);
+            BRK_DISPATCH(MouseScrollEvent(x, y, xoffset, yoffset));
         });
         
     }

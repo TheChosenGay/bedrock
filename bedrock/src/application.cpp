@@ -1,14 +1,20 @@
 #include <bedrock/application.h>
 #include "log.h"
-#include "event/mouse.h"
-#include "event/dispatch.h"
+#include "event.h"
 
 namespace brk { 
     Application::Application() {
         m_window = CreateWindow(WindowProps::DefaultWindowProps(1280, 720, "Bedrock"));
-        BRK_REGISTER_OBSERVER(EventType::Mouse, [](Event& event) {
-            MouseButtonEvent& mouseEvent = static_cast<MouseButtonEvent&>(event);
-            BRK_CORE_INFO(fmt::format("Observer: Mouse button: {}, isPressed: {}", mouseEvent.GetButton(), mouseEvent.IsPressed()));
+        BRK_REGISTER_OBSERVER(MouseButtonEvent, [this](const MouseButtonEvent& event) {
+            BRK_CORE_INFO(fmt::format("Observer: Mouse button: {}, isPressed: {}", event.GetButton(), event.IsPressed()));
+        });
+
+        BRK_REGISTER_OBSERVER(MouseScrollEvent, [this](const MouseScrollEvent& event) {
+            BRK_CORE_INFO(fmt::format("Observer: Mouse scroll: {}, {}", event.GetScrollX(), event.GetScrollY()));
+        });
+
+        BRK_REGISTER_OBSERVER(KeyboardEvent, [this](const KeyboardEvent& event) {
+            BRK_CORE_INFO(fmt::format("Observer: Keyboard key: {}", event.GetKeyCode()));
         });
     }
 

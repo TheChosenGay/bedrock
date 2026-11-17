@@ -2,6 +2,7 @@
 #include <bedrock/core.h>
 #include <string>
 #include "../src/window.h"
+#include "event.h"
 
 namespace brk {
     class BR_API Application {
