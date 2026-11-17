@@ -5,7 +5,9 @@
 namespace brk {
     class MouseEvent : public Event {
         public:
-        MouseEvent(double x, double y): m_x(x), m_y(y) {}
+        MouseEvent(double x, double y): m_x(x), m_y(y) {
+            m_eventType = EventType::Mouse;
+        }
         double GetX() const {return m_x;}
         double GetY() const {return m_y;}
 
@@ -17,8 +19,10 @@ namespace brk {
 
     class MouseButtonEvent: public MouseEvent {
         public:
-        MouseButtonEvent(double x, double y, int button, bool isPressed): MouseEvent(x, y), m_button(button), m_isPressed(isPressed) {}
+        MouseButtonEvent(double x, double y, int button, bool isPressed): MouseEvent(x, y), m_button(button), m_isPressed(isPressed) {
+        }
         int GetButton() const {return m_button;}
+        bool IsPressed() const {return m_isPressed;}
         protected:
         int m_button;
         bool m_isPressed;

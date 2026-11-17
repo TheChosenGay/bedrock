@@ -65,6 +65,8 @@ namespace brk {
         }
         // 设置当前window为线程上下文，后续OpenGL操作将使用该窗口的上下文
         glfwMakeContextCurrent(window);
+        
+        setupEventCallbacks();
 
         glfwSetWindowUserPointer(window, (void*)&props);
         glfwSetWindowSizeCallback(window, [](GLFWwindow* window, int width, int height) {
@@ -91,9 +93,10 @@ namespace brk {
             double y = 0.0;
             glfwGetCursorPos(window, &x, &y);
             if (action == GLFW_PRESS) {
-                BRK_DISPATCH(MouseButtonEvent(static_cast<int>(x), static_cast<int>(y), button, true));
+                BRK_CORE_INFO(fmt::format("Mouse button pressed: {}", button));
+                BRK_DISPATCH(MouseButtonEvent(x, y, button, true));
             } else if (action == GLFW_RELEASE) {
-                BRK_DISPATCH(MouseButtonEvent(static_cast<int>(x), static_cast<int>(y), button, false));
+                BRK_DISPATCH(MouseButtonEvent(x, y, button, false));
             }
         });
         
