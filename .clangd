@@ -5,6 +5,8 @@ CompileFlags:
     - -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include
     - -I/Users/daishan/Bedrock/bedrock/third_party/spdlog/include
     - -I/Users/daishan/Bedrock/bedrock/vendor/glad/include
+    - -I/Users/daishan/Bedrock/bedrock/third_party/imgui
+    - -I/Users/daishan/Bedrock/bedrock/third_party/imgui/backends
     - -DGLFW_INCLUDE_NONE
 ---
 If:

@@ -32,7 +32,10 @@ namespace brk {
         virtual int GetHeight() const = 0;
         virtual void SetVSync(bool enabled) = 0;
         virtual bool IsVSync() const = 0;
-        virtual void OnUpdate() = 0;
+        virtual void PollEvents() = 0;
+        virtual void Clear() = 0;
+        virtual void SwapBuffers() = 0;
+        virtual void* GetNativeHandle() const = 0;
         virtual void Close() = 0;
         virtual bool IsClosed() const = 0;
     };

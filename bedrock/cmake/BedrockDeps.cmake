@@ -36,3 +36,44 @@ if(NOT spdlog_POPULATED)
     FetchContent_Populate(spdlog)
     add_subdirectory(${spdlog_SOURCE_DIR} ${spdlog_BINARY_DIR} EXCLUDE_FROM_ALL)
 endif()
+
+# Dear ImGui 没有可用的库目标，拉取源码后只编译核心和 GLFW/OpenGL3 后端。
+FetchContent_Declare(
+    imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.93.0-docking
+    GIT_SHALLOW TRUE
+    SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/../third_party/imgui"
+)
+
+FetchContent_GetProperties(imgui)
+if(NOT imgui_POPULATED)
+    # ImGui 根目录没有 CMakeLists，不能 MakeAvailable。CMP0169 只在这次拉取时放宽。
+    if(POLICY CMP0169)
+        cmake_policy(PUSH)
+        cmake_policy(SET CMP0169 OLD)
+    endif()
+    FetchContent_Populate(imgui)
+    if(POLICY CMP0169)
+        cmake_policy(POP)
+    endif()
+endif()
+
+add_library(imgui STATIC
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/imgui_demo.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+)
+set_target_properties(imgui PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(imgui PUBLIC
+    ${imgui_SOURCE_DIR}
+    ${imgui_SOURCE_DIR}/backends
+)
+target_link_libraries(imgui PRIVATE glfw)
+if(APPLE)
+    target_compile_definitions(imgui PRIVATE GL_SILENCE_DEPRECATION)
+endif()

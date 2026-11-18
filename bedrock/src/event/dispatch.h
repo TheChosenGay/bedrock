@@ -27,8 +27,8 @@ class EventDispatcher {
 
     void Dispatch(const Event& event);
 };
-extern EventDispatcher * g_eventDispatcher;
 
+extern EventDispatcher * g_eventDispatcher;
 #define BRK_REGISTER_OBSERVER(T, observer) g_eventDispatcher->RegisterObserver<T>(observer)
 #define BRK_DISPATCH(event) g_eventDispatcher->Dispatch(event)
 }

@@ -45,11 +45,21 @@ namespace brk {
         return glfwWindowShouldClose(window);
     }
     
-    void GLFWWindow::OnUpdate() {
+    void GLFWWindow::PollEvents() {
+        glfwPollEvents();
+    }
+
+    void GLFWWindow::Clear() {
         glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
-        glfwPollEvents();
+    }
+
+    void GLFWWindow::SwapBuffers() {
         glfwSwapBuffers(window);
+    }
+
+    void* GLFWWindow::GetNativeHandle() const {
+        return window;
     }
     
     void GLFWWindow::init(const WindowProps& props) {
@@ -86,16 +96,18 @@ namespace brk {
     
     void GLFWWindow::setupEventCallbacks() {
         glfwSetKeyCallback(window, [](GLFWwindow* window, int key, int scancode, int action, int mods) {
-            BRK_DISPATCH(KeyboardEvent(key));
+            BRK_DISPATCH(KeyboardEvent(key, action == GLFW_PRESS));
         });
         
-
+        glfwSetCursorPosCallback(window, [](GLFWwindow* window, double xpos, double ypos) {
+            BRK_DISPATCH(MouseMovedEvent(xpos, ypos));
+        });
+        
         glfwSetMouseButtonCallback(window, [](GLFWwindow* window, int button, int action, int mods) {
             double x = 0.0;
             double y = 0.0;
             glfwGetCursorPos(window, &x, &y);
             if (action == GLFW_PRESS) {
-                BRK_CORE_INFO(fmt::format("Mouse button pressed: {}", button));
                 BRK_DISPATCH(MouseButtonEvent(x, y, button, true));
             } else if (action == GLFW_RELEASE) {
                 BRK_DISPATCH(MouseButtonEvent(x, y, button, false)); }

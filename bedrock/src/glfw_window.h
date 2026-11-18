@@ -16,7 +16,10 @@ namespace brk {
         virtual int GetHeight() const override;
         virtual void SetVSync(bool enabled) override;
         virtual bool IsVSync() const override;
-        virtual void OnUpdate() override;
+        virtual void PollEvents() override;
+        virtual void Clear() override;
+        virtual void SwapBuffers() override;
+        virtual void* GetNativeHandle() const override;
         virtual void Close() override;
         virtual bool IsClosed() const override;
         
