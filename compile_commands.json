@@ -7,6 +7,12 @@
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/debug_layer.cpp.o -c /Users/daishan/Bedrock/bedrock/src/debug_layer.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/debug_layer.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/debug_layer.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
   "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/engine.cpp.o -c /Users/daishan/Bedrock/bedrock/src/engine.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/engine.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/engine.cpp.o"

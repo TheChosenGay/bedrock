@@ -71,6 +71,9 @@ void ImGuiLayer::OnEvent(Event& event) {
             break;
         }
         case EventType::MouseButton: {
+            if (!io.WantCaptureMouse) {
+                break;
+            }
             MouseButtonEvent& mouseButtonEvent = static_cast<MouseButtonEvent&>(event);
             io.MouseDown[mouseButtonEvent.GetButton()] = mouseButtonEvent.IsPressed();
             event.markHandled();

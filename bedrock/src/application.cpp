@@ -1,5 +1,6 @@
 #include <bedrock/application.h>
 #include "../src/imgui/imgui_layer.h"
+#include "../src/debug_layer.h"
 #include "log.h"
 #include "event.h"
 
@@ -8,6 +9,7 @@ namespace brk {
         m_window = CreateWindow(WindowProps::DefaultWindowProps(1280, 720, "Bedrock"));
         m_nativeWindow = std::shared_ptr<void>(m_window->GetNativeHandle(), [](void*) {});
 
+        m_layerStack.PushLayer(new DebugLayer());
         m_layerStack.PushLayer(new ImGuiLayer("ImGui", m_nativeWindow));
 
         BRK_REGISTER_OBSERVER(MouseButtonEvent, [this](const MouseButtonEvent& event) {
