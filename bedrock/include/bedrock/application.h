@@ -5,6 +5,7 @@
 #include "../src/window.h"
 #include "../src/layer_stack.h"
 #include "event.h"
+#include "../src/render/rhi/shader.h"
 
 namespace brk {
     class ImGuiLayer;
@@ -20,5 +21,12 @@ namespace brk {
         Application();
         void Run();
         virtual ~Application();
+        
+        // 测试opengl render
+        void InitRender();
+        
+    private:
+        uint32_t m_vao;
+        std::unique_ptr<Shader> m_shader;
     };
 }

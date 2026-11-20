@@ -55,6 +55,18 @@
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/render/rhi/shader.cpp.o -c /Users/daishan/Bedrock/bedrock/src/render/rhi/shader.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/render/rhi/shader.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/render/rhi/shader.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/opengl_shader.cpp.o -c /Users/daishan/Bedrock/bedrock/src/platform/opengl/opengl_shader.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/platform/opengl/opengl_shader.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/opengl_shader.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
   "command": "/usr/bin/c++ -DGL_SILENCE_DEPRECATION -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/imgui.dir/third_party/imgui/imgui.cpp.o -c /Users/daishan/Bedrock/bedrock/third_party/imgui/imgui.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/third_party/imgui/imgui.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/imgui.dir/third_party/imgui/imgui.cpp.o"
