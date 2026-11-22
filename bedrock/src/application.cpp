@@ -5,6 +5,7 @@
 #include "log.h"
 #include "event.h"
 #include "render/rhi/vertex_layout.h"
+#include "render/rhi/vertex_array.h"
 
 namespace brk { 
     Application::Application() {
@@ -71,7 +72,7 @@ namespace brk {
             m_window->PollEvents();
             m_window->Clear();
 
-            glBindVertexArray(m_vao);
+            m_vertexArray->Bind();
             m_shader->Bind();
             glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
 
@@ -91,21 +92,18 @@ namespace brk {
             0, 1, 2
         };
 
-        glGenVertexArrays(1, &m_vao);
-        glBindVertexArray(m_vao);
-
         VertexLayout* layout = VertexLayout::Create({
             {"aPos", ShaderDataType::Float3},
             {"aColor", ShaderDataType::Float4}
         });
-        m_vertexBuffer.reset(VertexBuffer::Create(vertices, sizeof(vertices)));
-        m_vertexBuffer->SetLayout(layout);
-        m_vertexBuffer->Bind();
+        // 绑定顺序: buffer -> layout
+        
+        VertexBuffer* vertexBuffer = VertexBuffer::Create(vertices, sizeof(vertices));
+        vertexBuffer->SetLayout(layout);
 
-        m_indexBuffer.reset(IndexBuffer::Create(indices, sizeof(indices)));
-        m_indexBuffer->Bind();
+        IndexBuffer* indexBuffer = IndexBuffer::Create(indices, sizeof(indices));
         
-        
+        m_vertexArray.reset(VertexArray::Create(vertexBuffer, indexBuffer));
     }
 
     

@@ -7,6 +7,7 @@
 #include "event.h"
 #include "../src/render/rhi/shader.h"
 #include "../src/render/rhi/buffer.h"
+#include "../src/render/rhi/vertex_array.h"
 
 namespace brk {
     class ImGuiLayer;
@@ -27,9 +28,7 @@ namespace brk {
         void InitRender();
         
     private:
-        uint32_t m_vao;
         std::shared_ptr<Shader> m_shader;
-        std::shared_ptr<VertexBuffer> m_vertexBuffer;
-        std::shared_ptr<IndexBuffer> m_indexBuffer;
+        std::shared_ptr<VertexArray> m_vertexArray;
     };
 }

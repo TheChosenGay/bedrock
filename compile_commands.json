@@ -67,6 +67,12 @@
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/render/rhi/vertex_array.cpp.o -c /Users/daishan/Bedrock/bedrock/src/render/rhi/vertex_array.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/render/rhi/vertex_array.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/render/rhi/vertex_array.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
   "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/render/rhi/vertex_layout.cpp.o -c /Users/daishan/Bedrock/bedrock/src/render/rhi/vertex_layout.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/render/rhi/vertex_layout.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/render/rhi/vertex_layout.cpp.o"
@@ -82,6 +88,12 @@
   "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/ogl_shader.cpp.o -c /Users/daishan/Bedrock/bedrock/src/platform/opengl/ogl_shader.cpp",
   "file": "/Users/daishan/Bedrock/bedrock/src/platform/opengl/ogl_shader.cpp",
   "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/ogl_shader.cpp.o"
+},
+{
+  "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",
+  "command": "/usr/bin/c++ -DGLFW_INCLUDE_NONE -Dbedrock_EXPORTS -I/Users/daishan/Bedrock/bedrock/include -I/Users/daishan/Bedrock/bedrock/src -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/spdlog/include -I/Users/daishan/Bedrock/bedrock/third_party/glfw/include -I/Users/daishan/Bedrock/bedrock/vendor/glad/include -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui -I/Users/daishan/Bedrock/bedrock/cmake/../third_party/imgui/backends -g -std=c++17 -arch arm64 -fPIC -o bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/ogl_vertex_array.cpp.o -c /Users/daishan/Bedrock/bedrock/src/platform/opengl/ogl_vertex_array.cpp",
+  "file": "/Users/daishan/Bedrock/bedrock/src/platform/opengl/ogl_vertex_array.cpp",
+  "output": "/Users/daishan/Bedrock/build/macos-arm64-debug/bedrock/CMakeFiles/bedrock.dir/src/platform/opengl/ogl_vertex_array.cpp.o"
 },
 {
   "directory": "/Users/daishan/Bedrock/build/macos-arm64-debug",

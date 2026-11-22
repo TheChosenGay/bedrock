@@ -37,11 +37,14 @@ void ImGuiLayer::OnAttach() {
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     ImGui::StyleColorsDark();
     const float scale = ImGui_ImplGlfw_GetContentScaleForWindow(window);
     ImGuiStyle& style = ImGui::GetStyle();
     style.ScaleAllSizes(scale);
+    style.WindowRounding = 0.0f;
+    style.Colors[ImGuiCol_WindowBg].w = 1.0f;
     style.FontScaleDpi = scale;
     io.ConfigDpiScaleFonts = true;
     if (!ImGui_ImplGlfw_InitForOpenGL(window, true)) {
@@ -127,6 +130,14 @@ void ImGuiLayer::OnUpdate() {
     
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+        GLFWwindow* backupContext = glfwGetCurrentContext();
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+        glfwMakeContextCurrent(backupContext);
+    }
 }
 
 }
