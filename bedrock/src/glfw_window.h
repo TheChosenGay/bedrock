@@ -6,10 +6,9 @@ namespace brk {
     class GLFWWindow: public Window {
         private:
         GLFWwindow* window;
-        
         void init(const WindowProps& props);
         public:
-        GLFWWindow(const WindowProps& props);
+        GLFWWindow(const WindowProps& props, RenderContext* context);
         virtual ~GLFWWindow();
 
         virtual int GetWidth() const override;
@@ -22,6 +21,7 @@ namespace brk {
         virtual void* GetNativeHandle() const override;
         virtual void Close() override;
         virtual bool IsClosed() const override;
+        virtual RenderContext* GetRenderContext() const override;
         
         private:
         void setupEventCallbacks();

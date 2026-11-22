@@ -1,5 +1,6 @@
 #pragma once
-
+#include "render/rhi/context.h"
+#include <memory>
 
 
 namespace brk {
@@ -19,11 +20,12 @@ namespace brk {
     class Window {
         protected:
         WindowProps props;
-        
+        std::unique_ptr<RenderContext> m_context;
 
         public:
-        Window(const WindowProps& props) {
+        Window(const WindowProps& props, RenderContext* context) {
             this->props = props;
+            m_context.reset(context);
         }
         virtual ~Window() {
         }
@@ -38,6 +40,7 @@ namespace brk {
         virtual void* GetNativeHandle() const = 0;
         virtual void Close() = 0;
         virtual bool IsClosed() const = 0;
+        virtual RenderContext* GetRenderContext() const = 0;
     };
     
 

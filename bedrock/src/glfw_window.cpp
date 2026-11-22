@@ -9,10 +9,11 @@
 namespace brk {
     
     Window* CreateWindow(const WindowProps& props) {
-        return new GLFWWindow(props);
+        RenderContext* context = RenderContext::Create();
+        return new GLFWWindow(props, context);
     }
     
-    GLFWWindow::GLFWWindow(const WindowProps& props) : Window(props) {
+    GLFWWindow::GLFWWindow(const WindowProps& props, RenderContext* context) : Window(props, context) {
         init(props);
     }
 
@@ -27,6 +28,10 @@ namespace brk {
     
     int GLFWWindow::GetHeight() const {
         return props.height;
+    }
+
+    RenderContext* GLFWWindow::GetRenderContext() const {
+        return m_context.get();
     }
 
     void GLFWWindow::SetVSync(bool enabled) {
@@ -55,7 +60,7 @@ namespace brk {
     }
 
     void GLFWWindow::SwapBuffers() {
-        glfwSwapBuffers(window);
+        m_context->SwapBuffers();
     }
 
     void* GLFWWindow::GetNativeHandle() const {
@@ -82,13 +87,8 @@ namespace brk {
         // 设置当前window为线程上下文，后续OpenGL操作将使用该窗口的上下文
         glfwMakeContextCurrent(window);
         
-        if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
-            BRK_CORE_ERROR("Failed to initialize GLAD");
-            throw std::runtime_error("Failed to initialize GLAD");
-        }
-        
+        m_context->Init(*this);
         setupEventCallbacks();
-
         
         glfwSwapInterval(props.vsync ? 1 : 0);
     }
