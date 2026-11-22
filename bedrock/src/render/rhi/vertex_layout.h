@@ -33,6 +33,7 @@ namespace brk  {
         virtual ~VertexLayout() = default;
 
         inline uint32_t GetStride() const { return m_stride; }
+        const std::vector<VertexElement>& GetElements() const { return m_elements; }
 
         virtual void Bind() const = 0;
         

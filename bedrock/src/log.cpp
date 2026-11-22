@@ -3,9 +3,7 @@
 
 namespace brk {
 
-    namespace {
-
-    spdlog::level::level_enum ToSpdlogLevel(LogLevel level) {
+    spdlog::level::level_enum Log::ToSpdlogLevel(LogLevel level) {
         switch (level) {
             case LogLevel::TRACE: return spdlog::level::trace;
             case LogLevel::INFO: return spdlog::level::info;
@@ -16,15 +14,13 @@ namespace brk {
         return spdlog::level::off;
     }
 
-    }
-
     Log::Log(const std::string &name) : name(name) {
         logger = spdlog::stdout_color_mt(name);
         logger->set_pattern("%n: [%H:%M:%S] %^[%L] [%s:%# %!] %v%$");
         logger->set_level(spdlog::level::trace);
     }
 
-    void Log::log(LogLevel level, const std::string &message, const char *file, int line, const char *function) {
+    void Log::log(LogLevel level, const char* file, int line, const char* function, spdlog::string_view_t message) {
         logger->log(spdlog::source_loc{file, line, function}, ToSpdlogLevel(level), message);
     }
 
