@@ -1,4 +1,4 @@
-#include "opengl_shader.h"
+#include "ogl_shader.h"
 #include <glad/glad.h>
 #include <format>
 #include "log.h"
