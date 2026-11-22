@@ -38,9 +38,11 @@ namespace brk {
 
         virtual void Bind() const = 0;
         virtual void Unbind() const = 0;
+        uint32_t GetCount() const { return m_count; }
         static IndexBuffer* Create(uint32_t* indices, uint32_t size);
     protected:
+        explicit IndexBuffer(uint32_t size) : m_count(size / static_cast<uint32_t>(sizeof(uint32_t))) {}
         uint32_t m_rendererID;
-
+        uint32_t m_count;
     };
 }

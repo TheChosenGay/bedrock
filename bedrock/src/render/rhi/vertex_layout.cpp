@@ -15,7 +15,7 @@ namespace brk {
     }
     
     VertexLayout* VertexLayout::Create(const std::initializer_list<VertexElement>& elements) {
-        switch (Shader::GetRenderBackendType()) {
+        switch (GetRenderBackendType()) {
             case RenderBackendType::OpenGL:
                 return new OpenGLVertexLayout(elements);
             default:

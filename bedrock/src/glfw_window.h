@@ -16,7 +16,6 @@ namespace brk {
         virtual void SetVSync(bool enabled) override;
         virtual bool IsVSync() const override;
         virtual void PollEvents() override;
-        virtual void Clear() override;
         virtual void SwapBuffers() override;
         virtual void* GetNativeHandle() const override;
         virtual void Close() override;

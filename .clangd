@@ -7,6 +7,7 @@ CompileFlags:
     - -I/Users/daishan/Bedrock/bedrock/vendor/glad/include
     - -I/Users/daishan/Bedrock/bedrock/third_party/imgui
     - -I/Users/daishan/Bedrock/bedrock/third_party/imgui/backends
+    - -I/Users/daishan/Bedrock/bedrock/third_party/glm
     - -DGLFW_INCLUDE_NONE
 ---
 If:

@@ -14,6 +14,8 @@ namespace brk {
 
         virtual void Bind() const = 0;
         virtual void Unbind() const = 0;
+        const IndexBuffer& GetIndexBuffer() const { return *m_indexBuffer; }
+        const VertexBuffer& GetVertexBuffer() const { return *m_vertexBuffer; }
 
     protected:
         std::shared_ptr<VertexBuffer> m_vertexBuffer;

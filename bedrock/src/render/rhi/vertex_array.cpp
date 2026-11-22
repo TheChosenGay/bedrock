@@ -11,7 +11,7 @@ namespace brk {
     }
     
     VertexArray* VertexArray::Create(VertexBuffer* vertexBuffer, IndexBuffer* indexBuffer) {
-        switch (Shader::GetRenderBackendType()) {
+        switch (GetRenderBackendType()) {
             case RenderBackendType::OpenGL: return new OpenGLVertexArray(vertexBuffer, indexBuffer);
             default: return nullptr;
         }

@@ -21,7 +21,7 @@ namespace brk {
         glBindBuffer(GL_ARRAY_BUFFER, 0);
     }
     
-    OpenGLIndexBuffer::OpenGLIndexBuffer(uint32_t* indices, uint32_t size) {
+    OpenGLIndexBuffer::OpenGLIndexBuffer(uint32_t* indices, uint32_t size) : IndexBuffer(size) {
         glGenBuffers(1, &m_rendererID);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m_rendererID);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER, size, indices, GL_STATIC_DRAW);

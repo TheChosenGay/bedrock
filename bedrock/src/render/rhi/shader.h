@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include "api.h"
 
 namespace brk {
     
@@ -52,10 +53,6 @@ namespace brk {
         }
     }
     
-    enum class RenderBackendType {
-        None = 0,
-        OpenGL = 1,
-    };
 
     class Shader {
         public:
@@ -66,7 +63,5 @@ namespace brk {
             virtual void Unbind() const = 0;
             
             static Shader* Create(const std::string& vertexShader, const std::string& fragmentShader);
-            static RenderBackendType GetRenderBackendType() { return s_shaderType; }
-            static RenderBackendType s_shaderType;
     };
 }

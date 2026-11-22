@@ -9,7 +9,7 @@ namespace brk {
    }
    
    VertexBuffer* VertexBuffer::Create(float* vertices, uint32_t size) {
-    switch (Shader::GetRenderBackendType()) {
+    switch (GetRenderBackendType()) {
         case RenderBackendType::OpenGL:
             return new OpenGLVertexBuffer(vertices, size);
         case RenderBackendType::None:
@@ -22,7 +22,7 @@ namespace brk {
    }
    
    IndexBuffer* IndexBuffer::Create(uint32_t* indices, uint32_t size) {
-    switch (Shader::GetRenderBackendType()) {
+    switch (GetRenderBackendType()) {
         case RenderBackendType::OpenGL:
             return new OpenGLIndexBuffer(indices, size);
         case RenderBackendType::None:

@@ -21,4 +21,4 @@ target_include_directories(bedrock PUBLIC include)
 target_include_directories(bedrock PRIVATE ${BEDROCK_SOURCE_DIR})
 target_include_directories(bedrock PUBLIC ${spdlog_SOURCE_DIR}/include)
 
-target_link_libraries(bedrock PRIVATE glfw glad imgui)
+target_link_libraries(bedrock PRIVATE glfw glad imgui glm)

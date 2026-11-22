@@ -3,10 +3,9 @@
 #include "log.h"
 
 namespace brk {
-    RenderBackendType Shader::s_shaderType = RenderBackendType::OpenGL;
 
     Shader* Shader::Create(const std::string& vertexShader, const std::string& fragmentShader) {
-        switch (Shader::GetRenderBackendType()) {
+        switch (GetRenderBackendType()) {
             case RenderBackendType::OpenGL:
                 return new OpenGLShader(vertexShader, fragmentShader);
             case RenderBackendType::None:

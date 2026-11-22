@@ -4,6 +4,7 @@
 #include <glad/glad.h>
 #include "log.h"
 #include "event.h"
+#include "render/rhi/render.h"
 #include "render/rhi/vertex_layout.h"
 #include "render/rhi/vertex_array.h"
 
@@ -70,11 +71,13 @@ namespace brk {
         BRK_CORE_ERROR(name);
         while (!m_window->IsClosed()) {
             m_window->PollEvents();
-            m_window->Clear();
 
-            m_vertexArray->Bind();
-            m_shader->Bind();
-            glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
+            RenderCommand::Clear();
+            RenderCommand::ClearColor(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f));
+            // render pipeline
+            Render::BeginScene();
+            Render::Submit(*m_vertexArray, *m_shader);
+            Render::EndScene();
 
             m_layerStack.OnUpdate();
             m_window->SwapBuffers();

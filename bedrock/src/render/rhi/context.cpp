@@ -1,12 +1,13 @@
 #include "context.h"
 #include <platform/opengl/ogl_context.h>
-#include "shader.h"
 #include <bedrock/core.h>
+#include <render/rhi/render_api.h>
+#include "api.h"
 
 namespace brk {
     
     RenderContext* RenderContext::Create() {
-        switch (Shader::GetRenderBackendType()) {
+        switch (GetRenderBackendType()) {
         case RenderBackendType::OpenGL:
             return new OpenGLRenderContext();
         default:
