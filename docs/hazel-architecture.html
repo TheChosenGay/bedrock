@@ -1,0 +1,4273 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hazel 引擎剖视</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Hazel 游戏引擎架构图解：用分层图、启动装配动画、一帧数据流、Renderer2D 批处理实验和系统读写矩阵，解释 ECS、渲染抽象、事件与接口如何协作，并给出从 2D 教学引擎长成完整 3D 引擎的阶段路线。适合配合 Hazel 源码阅读，也适合作为自研引擎 Bedrock 的设计参考。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   设计计划
+   色彩：冷调图纸纸面 + 深墨 + 钴蓝（结构）+ 安全橙（写入）
+   字体：Archivo 标题 / IBM Plex Sans 正文 / IBM Plex Mono 标注
+   布局：技术手册式长文；顶部索引；图版用 FIG. 编号与细线框
+   ============================================================ */
+:root {
+  --bg: #edf1f2;
+  --surface: #f6f8f8;
+  --surface-2: #e5eaec;
+  --sunk: #dfe6e8;
+  --ink: #10212b;
+  --ink-2: #41545e;
+  --ink-3: #6d7f87;
+  --line: #cbd5d8;
+  --line-2: #a6b7bd;
+  --accent: #0b5f9e;
+  --accent-2: #084a7c;
+  --accent-fg: #f6fbfd;
+  --accent-soft: rgba(11, 95, 158, .09);
+  --hot: #c94d20;
+  --hot-soft: rgba(201, 77, 32, .10);
+  --cool: #17756d;
+  --cool-soft: rgba(23, 117, 109, .10);
+  --event: #6b4d9c;
+  --event-soft: rgba(107, 77, 156, .10);
+  --read: #146699;
+  --write: #c24b22;
+  --ok: #2d7a4e;
+  --ok-soft: rgba(45, 122, 78, .10);
+  --warn: #9a6712;
+  --warn-soft: rgba(154, 103, 18, .12);
+
+  --hero-bg: #0a1721;
+  --hero-bg-2: #0f2736;
+  --on-dark: #e9f0f2;
+  --on-dark-2: #a3b7c0;
+  --on-dark-3: #76909b;
+  --on-dark-line: #27404c;
+  --hero-accent: #ff8a5f;
+  --hero-cool: #79c6e6;
+
+  --code-bg: #0c1922;
+  --code-bg-2: #102632;
+  --code-fg: #d5e0e4;
+  --code-com: #6f8b95;
+  --code-kw: #f18f63;
+  --code-type: #7fc6e8;
+  --code-str: #a9d59b;
+  --code-num: #e8c37f;
+  --code-fn: #c9b3ee;
+  --code-line: #203541;
+
+  --font-display: "Archivo", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-body: "IBM Plex Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --shell: 1180px;
+  --gutter: max(20px, env(safe-area-inset-left, 0px));
+  --radius: 3px;
+  --sec-space: clamp(4.2rem, 8vw, 7.5rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #09141a;
+    --surface: #101d25;
+    --surface-2: #14242d;
+    --sunk: #0b171e;
+    --ink: #e6edef;
+    --ink-2: #a9bbc2;
+    --ink-3: #7f939c;
+    --line: #22353e;
+    --line-2: #3a525d;
+    --accent: #6cb8e8;
+    --accent-2: #99d1f4;
+    --accent-fg: #06131b;
+    --accent-soft: rgba(108, 184, 232, .12);
+    --hot: #ff9468;
+    --hot-soft: rgba(255, 148, 104, .12);
+    --cool: #63c9bd;
+    --cool-soft: rgba(99, 201, 189, .12);
+    --event: #c0a6e8;
+    --event-soft: rgba(192, 166, 232, .12);
+    --read: #7cc3f0;
+    --write: #ff9c74;
+    --ok: #74c692;
+    --ok-soft: rgba(116, 198, 146, .12);
+    --warn: #e2b164;
+    --warn-soft: rgba(226, 177, 100, .12);
+    --code-bg: #08131a;
+    --code-bg-2: #0c202b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #09141a;
+  --surface: #101d25;
+  --surface-2: #14242d;
+  --sunk: #0b171e;
+  --ink: #e6edef;
+  --ink-2: #a9bbc2;
+  --ink-3: #7f939c;
+  --line: #22353e;
+  --line-2: #3a525d;
+  --accent: #6cb8e8;
+  --accent-2: #99d1f4;
+  --accent-fg: #06131b;
+  --accent-soft: rgba(108, 184, 232, .12);
+  --hot: #ff9468;
+  --hot-soft: rgba(255, 148, 104, .12);
+  --cool: #63c9bd;
+  --cool-soft: rgba(99, 201, 189, .12);
+  --event: #c0a6e8;
+  --event-soft: rgba(192, 166, 232, .12);
+  --read: #7cc3f0;
+  --write: #ff9c74;
+  --ok: #74c692;
+  --ok-soft: rgba(116, 198, 146, .12);
+  --warn: #e2b164;
+  --warn-soft: rgba(226, 177, 100, .12);
+  --code-bg: #08131a;
+  --code-bg-2: #0c202b;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  z-index: 60;
+  background: var(--bg);
+}
+::selection { background: var(--accent); color: var(--accent-fg); }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent-2); }
+button { font: inherit; }
+img, svg { max-width: 100%; }
+p, h1, h2, h3, h4, ul, ol, table, figure { margin: 0; }
+ul, ol { padding-left: 1.2em; }
+h1, h2, h3, h4 { text-wrap: balance; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+
+.shell {
+  max-width: var(--shell);
+  margin-inline: auto;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--accent);
+  color: var(--accent-fg);
+  padding: 10px 14px;
+  font: 500 12px var(--font-mono);
+}
+.skip:focus { left: 12px; top: 12px; }
+
+/* ---------------- 顶部索引 ---------------- */
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 50;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  flex: 0 0 auto;
+}
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ink);
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  padding: 4px;
+}
+.brand-mark i {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: var(--ink);
+}
+.brand-mark i:nth-child(2) { background: var(--accent); }
+.brand-text {
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.brand-text b { display: block; color: var(--ink); font-weight: 600; letter-spacing: .08em; }
+.nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav a {
+  flex: 0 0 auto;
+  padding: 7px 9px;
+  font: 500 10.5px var(--font-mono);
+  letter-spacing: .06em;
+  color: var(--ink-3);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+.nav a:hover { color: var(--ink); background: var(--surface-2); }
+.nav a.is-active { color: var(--accent); border-bottom-color: var(--accent); }
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* ---------------- Hero ---------------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: var(--on-dark);
+  border-bottom: 1px solid var(--on-dark-line);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,.35) 70%, transparent);
+  pointer-events: none;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 720px;
+  height: 720px;
+  right: -180px;
+  top: -320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(23, 94, 146, .38), transparent 68%);
+  pointer-events: none;
+}
+.hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(3.4rem, 7vw, 6.4rem) clamp(2.4rem, 4vw, 3.6rem);
+  align-items: start;
+}
+.hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 10.5px var(--font-mono);
+  letter-spacing: .17em;
+  text-transform: uppercase;
+  color: var(--hero-accent);
+}
+.hero-kicker::before {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: var(--hero-accent);
+}
+.hero h1 {
+  margin-top: 1.1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.55rem, 5.5vw, 4.7rem);
+  font-weight: 700;
+  line-height: 1.03;
+  letter-spacing: -.025em;
+  color: var(--on-dark);
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--hero-accent);
+}
+.hero-lede {
+  margin-top: 1.35rem;
+  max-width: 47ch;
+  font-size: 1.01rem;
+  line-height: 1.85;
+  color: var(--on-dark-2);
+}
+.hero-lede strong { color: var(--on-dark); font-weight: 500; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1.8rem;
+}
+.btn-hero, .btn-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  font: 500 11.5px var(--font-mono);
+  letter-spacing: .04em;
+  text-decoration: none;
+  border-radius: var(--radius);
+  transition: background .15s ease, border-color .15s ease, transform .15s ease;
+}
+.btn-hero {
+  background: var(--hero-accent);
+  color: #1a0b04;
+  border: 1px solid var(--hero-accent);
+}
+.btn-hero:hover { background: #ffa27f; color: #1a0b04; transform: translateY(-1px); }
+.btn-hero-ghost {
+  border: 1px solid var(--on-dark-line);
+  color: var(--on-dark-2);
+}
+.btn-hero-ghost:hover { border-color: var(--hero-cool); color: var(--on-dark); }
+.btn-hero .arrow { font-size: 14px; line-height: 1; }
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 1.5rem;
+  font: 400 10.5px var(--font-mono);
+  color: var(--on-dark-3);
+}
+.hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.hero-meta span::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: var(--hero-cool);
+  display: inline-block;
+}
+.hero-schema {
+  border: 1px solid var(--on-dark-line);
+  background: rgba(3, 12, 18, .52);
+  border-radius: 4px;
+  padding: 14px 14px 12px;
+}
+.hero-schema-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--on-dark-line);
+  font: 500 9.5px var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--on-dark-3);
+}
+.hero-schema-head b { color: var(--hero-cool); font-weight: 500; }
+.hero-schema svg { display: block; width: 100%; height: auto; }
+.hero-schema-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 10px;
+  margin-top: 8px;
+  border-top: 1px solid var(--on-dark-line);
+  font: 400 9.5px var(--font-mono);
+  color: var(--on-dark-3);
+}
+.hero-facts {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin-top: .8rem;
+  border-top: 1px solid var(--on-dark-line);
+  background: var(--on-dark-line);
+}
+.hero-fact {
+  background: var(--hero-bg);
+  padding: 16px 16px 0 0;
+}
+.hero-fact b {
+  display: block;
+  font: 600 clamp(1.05rem, 2vw, 1.45rem) var(--font-mono);
+  color: var(--on-dark);
+  letter-spacing: -.02em;
+}
+.hero-fact span {
+  display: block;
+  margin-top: 3px;
+  font: 400 10px var(--font-mono);
+  color: var(--on-dark-3);
+  letter-spacing: .04em;
+}
+
+/* ---------------- 章节骨架 ---------------- */
+.section { padding-block: var(--sec-space); scroll-margin-top: 84px; }
+.sec-head {
+  border-top: 1px solid var(--line);
+  padding-top: 1.15rem;
+  margin-bottom: clamp(1.8rem, 3vw, 2.8rem);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 500 10px var(--font-mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.eyebrow .fig { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.sec-head h2 {
+  margin-top: .85rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -.018em;
+  max-width: 24em;
+}
+.lede {
+  margin-top: .9rem;
+  max-width: 70ch;
+  font-size: 1.01rem;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+.lede code, .prose code, .why code, .phase code, td code, li code, p code {
+  font-family: var(--font-mono);
+  font-size: .86em;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.subhead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: clamp(2.4rem, 4vw, 3.6rem) 0 1rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--line);
+}
+.subhead .idx {
+  font: 600 10px var(--font-mono);
+  color: var(--accent);
+  letter-spacing: .1em;
+}
+.subhead h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.12rem, 1.8vw, 1.38rem);
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.subhead .hint {
+  margin-left: auto;
+  font: 400 10px var(--font-mono);
+  color: var(--ink-3);
+  text-align: right;
+}
+.prose p { max-width: 72ch; margin-top: .85rem; color: var(--ink-2); }
+.prose p:first-child { margin-top: 0; }
+.prose strong { color: var(--ink); font-weight: 600; }
+.prose ul, .prose ol { max-width: 72ch; margin-top: .7rem; color: var(--ink-2); }
+.prose li + li { margin-top: .35rem; }
+
+/* ---------------- 图版 ---------------- */
+.figure {
+  margin-block: 1.6rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.fig-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  font: 500 9.5px var(--font-mono);
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.fig-head b { color: var(--ink); font-weight: 600; }
+.fig-head .fig-no { color: var(--accent); }
+.fig-head .right { margin-left: auto; text-transform: none; letter-spacing: .02em; }
+.fig-body { padding: clamp(14px, 2.8vw, 26px); min-width: 0; }
+.fig-cap {
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  font-size: .8rem;
+  line-height: 1.65;
+  color: var(--ink-3);
+  background: var(--surface);
+}
+.fig-cap b { color: var(--ink-2); font-weight: 500; }
+.scroll-x { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+/* ---------------- 提示与账单 ---------------- */
+.why {
+  margin-block: 1.4rem;
+  padding: 13px 16px 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.why.w-hot { border-left-color: var(--hot); background: var(--hot-soft); }
+.why.w-cool { border-left-color: var(--cool); background: var(--cool-soft); }
+.why.w-event { border-left-color: var(--event); background: var(--event-soft); }
+.why-label {
+  display: block;
+  margin-bottom: 3px;
+  font: 600 9.5px var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.why.w-hot .why-label { color: var(--hot); }
+.why.w-cool .why-label { color: var(--cool); }
+.why.w-event .why-label { color: var(--event); }
+.why p { max-width: 74ch; font-size: .9rem; line-height: 1.75; color: var(--ink-2); }
+.why p + p { margin-top: .5rem; }
+.why strong { color: var(--ink); font-weight: 600; }
+.why code {
+  font-family: var(--font-mono);
+  font-size: .86em;
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+/* ---------------- 标签、按钮 ---------------- */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  font: 500 9.5px var(--font-mono);
+  letter-spacing: .04em;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tag-accent { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+.tag-hot { color: var(--hot); border-color: var(--hot); background: var(--hot-soft); }
+.tag-cool { color: var(--cool); border-color: var(--cool); background: var(--cool-soft); }
+.tag-event { color: var(--event); border-color: var(--event); background: var(--event-soft); }
+.tag-ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.tag-warn { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.tag-muted { color: var(--ink-3); border-style: dashed; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 11px var(--font-mono);
+  letter-spacing: .03em;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn-accent { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn-accent:hover { background: var(--accent-2); color: var(--accent-fg); border-color: var(--accent-2); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tabs {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  padding: 8px 13px;
+  font: 500 10.5px var(--font-mono);
+  letter-spacing: .03em;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tabs button + button { border-left: 1px solid var(--line); }
+.tabs button:hover { color: var(--ink); background: var(--surface-2); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); }
+
+/* ---------------- 代码 ---------------- */
+.code {
+  background: var(--code-bg);
+  border: 1px solid var(--code-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-block: 1.2rem;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  border-bottom: 1px solid var(--code-line);
+  background: var(--code-bg-2);
+  font: 500 9.5px var(--font-mono);
+  letter-spacing: .05em;
+  color: #8aa2ac;
+}
+.code-head .file { color: #c3d3d9; }
+.code-head .lang { margin-left: auto; color: #6f8b95; text-transform: uppercase; letter-spacing: .1em; }
+.code pre {
+  margin: 0;
+  padding: 15px 17px;
+  overflow-x: auto;
+  font: 400 12.3px/1.72 var(--font-mono);
+  color: var(--code-fg);
+  tab-size: 4;
+}
+.code code { font-family: inherit; white-space: pre; }
+.code .tok-com { color: var(--code-com); font-style: italic; }
+.code .tok-kw { color: var(--code-kw); }
+.code .tok-type { color: var(--code-type); }
+.code .tok-str { color: var(--code-str); }
+.code .tok-num { color: var(--code-num); }
+.code .tok-fn { color: var(--code-fn); }
+.code .tok-pre { color: var(--code-num); }
+.code-note {
+  padding: 9px 14px;
+  border-top: 1px solid var(--code-line);
+  background: var(--code-bg-2);
+  font: 400 10px/1.65 var(--font-mono);
+  color: #8aa2ac;
+}
+
+/* ---------------- 表格 ---------------- */
+.table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  text-align: left;
+  padding: 9px 12px;
+  font: 500 9.5px var(--font-mono);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--line-2);
+  white-space: nowrap;
+}
+td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  vertical-align: top;
+}
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--surface-2); }
+td b, td strong { color: var(--ink); font-weight: 600; }
+.td-mono { font-family: var(--font-mono); font-size: .8rem; color: var(--ink-3); }
+.td-nowrap { white-space: nowrap; }
+
+/* ---------------- 分层交互 ---------------- */
+.strata {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.stratum {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px 88px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 13px 10px 13px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stratum:last-child { border-bottom: 1px solid var(--line); }
+.stratum::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+}
+.stratum::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 26px;
+  bottom: -14px;
+  width: 1px;
+  background: var(--line);
+}
+.stratum:last-child::after { display: none; }
+.stratum:hover { background: var(--surface); }
+.stratum.is-active { background: var(--accent-soft); }
+.stratum.is-active::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.stratum .rank {
+  font: 600 10px var(--font-mono);
+  letter-spacing: .08em;
+  color: var(--ink-3);
+  padding-top: 4px;
+}
+.stratum.is-active .rank { color: var(--accent); }
+.stratum .mods { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.module {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface);
+  font: 500 10.5px var(--font-mono);
+  color: var(--ink-2);
+}
+.stratum.is-active .module { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+.stratum .layer-name {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  font: 400 10px var(--font-mono);
+  color: var(--ink-3);
+}
+.forbidden {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font: 500 10px var(--font-mono);
+  color: var(--hot);
+}
+.forbidden::before { content: "↑"; font-size: 14px; }
+.layer-detail {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 18px 20px;
+  min-height: 100%;
+}
+.layer-detail .ld-top {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.layer-detail h4 {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 600;
+}
+.layer-detail .ld-rank { font: 600 10px var(--font-mono); color: var(--accent); letter-spacing: .08em; }
+.layer-detail p { font-size: .9rem; color: var(--ink-2); line-height: 1.75; }
+.ld-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ld-grid h5 {
+  margin: 0 0 5px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ld-grid ul { margin: 0; padding-left: 1.05em; font-size: .84rem; line-height: 1.65; color: var(--ink-2); }
+.ld-grid li + li { margin-top: 3px; }
+.ld-why {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  font-size: .84rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.ld-why b { color: var(--accent); font-weight: 600; font-family: var(--font-mono); font-size: .76rem; letter-spacing: .06em; }
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  gap: clamp(1.2rem, 3vw, 2rem);
+  align-items: start;
+}
+
+/* ---------------- 启动装配 ---------------- */
+.boot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: clamp(1.2rem, 3vw, 2rem);
+  align-items: start;
+}
+.boot-list { display: flex; flex-direction: column; }
+.boot-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 10px 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.boot-step:last-child { border-bottom: 1px solid var(--line); }
+.boot-step:hover { background: var(--surface); }
+.boot-step .n {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  font: 600 9.5px var(--font-mono);
+  color: var(--ink-3);
+}
+.boot-step .t { font-size: .9rem; font-weight: 500; color: var(--ink); line-height: 1.55; }
+.boot-step .s { display: block; margin-top: 2px; font: 400 10px/1.5 var(--font-mono); color: var(--ink-3); }
+.boot-step.is-active { background: var(--accent-soft); }
+.boot-step.is-active .n { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.boot-step.is-done .n { border-color: var(--ok); color: var(--ok); }
+.boot-step.is-done .t { color: var(--ink-2); }
+.boot-panel {
+  position: sticky;
+  top: 78px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 18px 20px;
+}
+.boot-panel .bp-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.boot-panel .bp-num { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .1em; }
+.boot-panel h4 { font-family: var(--font-display); font-size: 1.08rem; font-weight: 600; margin: 0; }
+.bp-field { margin-top: 11px; }
+.bp-field .k {
+  display: block;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin-bottom: 3px;
+}
+.bp-field .v { font-size: .86rem; line-height: 1.7; color: var(--ink-2); }
+.bp-field .v code {
+  font-family: var(--font-mono);
+  font-size: .86em;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 0 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.obj-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.obj-chip {
+  padding: 2px 6px;
+  border: 1px dashed var(--line-2);
+  border-radius: 2px;
+  font: 500 9.5px var(--font-mono);
+  color: var(--ink-3);
+}
+.obj-chip.on { border-style: solid; border-color: var(--cool); color: var(--cool); background: var(--cool-soft); }
+
+/* ---------------- 帧播放器 ---------------- */
+.frame-lab {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.frame-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.frame-top .transport { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.frame-top .counter { font: 500 10px var(--font-mono); color: var(--ink-3); min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; }
+.frame-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  min-height: 430px;
+}
+.frame-steps {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  border-right: 1px solid var(--line);
+}
+.frame-step {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.frame-step:hover { background: var(--surface-2); }
+.frame-step .n {
+  font: 600 10px var(--font-mono);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.frame-step .t { font-size: .86rem; color: var(--ink-2); line-height: 1.45; }
+.frame-step .t small { display: block; font: 400 9.5px var(--font-mono); color: var(--ink-3); margin-top: 1px; }
+.frame-step .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line-2);
+}
+.frame-step.is-active { background: var(--accent-soft); border-left-color: var(--accent); }
+.frame-step.is-active .n { color: var(--accent); }
+.frame-step.is-active .t { color: var(--ink); font-weight: 500; }
+.frame-step.is-active .dot { background: var(--accent); }
+.frame-step.is-past .dot { background: var(--ok); }
+.frame-detail {
+  padding: 18px 20px;
+  align-self: start;
+}
+.frame-detail .fd-k {
+  font: 600 9px var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.frame-detail h4 {
+  margin: 4px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.frame-detail p { font-size: .88rem; line-height: 1.75; color: var(--ink-2); }
+.rw-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.rw-grid h5 {
+  margin: 0 0 6px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.comp-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.comp {
+  padding: 2px 6px;
+  border: 1px solid var(--read);
+  border-radius: 2px;
+  font: 500 9.5px var(--font-mono);
+  color: var(--read);
+  background: transparent;
+}
+.comp.w { border-color: var(--write); color: var(--write); }
+.comp.e { border-color: var(--event); color: var(--event); border-style: dashed; }
+.comp.none { border-color: var(--line-2); border-style: dashed; color: var(--ink-3); }
+.frame-note {
+  margin-top: 14px;
+  padding-top: 11px;
+  border-top: 1px solid var(--line);
+  font: 400 10px/1.65 var(--font-mono);
+  color: var(--ink-3);
+}
+.frame-note b { color: var(--warn); font-weight: 500; }
+
+/* ---------------- 渲染器层 ---------------- */
+.rstack {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.rlayer {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rlayer:last-child { border-bottom: 0; }
+.rlayer:hover { background: var(--surface-2); }
+.rlayer .n { font: 600 9.5px var(--font-mono); color: var(--ink-3); }
+.rlayer .t { font-size: .88rem; font-weight: 500; color: var(--ink); }
+.rlayer .t small { display: block; font: 400 9.5px var(--font-mono); color: var(--ink-3); margin-top: 1px; }
+.rlayer .c { font: 400 9px var(--font-mono); color: var(--ink-3); }
+.rlayer.is-active { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.rlayer.is-active .n { color: var(--accent); }
+.rlayer.is-active .t { color: var(--accent); }
+.rlayer + .rlayer .t { position: relative; }
+.rlayer .arrow-down { position: absolute; left: -19px; top: -8px; font-size: 11px; color: var(--line-2); }
+.r-detail {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  padding: 17px 19px;
+  min-height: 100%;
+}
+.r-detail h4 { font-family: var(--font-display); font-size: 1.08rem; font-weight: 600; margin-bottom: 6px; }
+.r-detail p { font-size: .88rem; line-height: 1.72; color: var(--ink-2); }
+.r-detail .r-list { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); }
+.r-detail .r-list h5 {
+  margin: 0 0 4px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.r-detail ul { margin: 0; padding-left: 1.05em; font-size: .83rem; line-height: 1.6; color: var(--ink-2); }
+.r-detail li + li { margin-top: 2px; }
+.r-detail .counterfactual {
+  margin-top: 11px;
+  padding: 9px 11px;
+  border: 1px dashed var(--hot);
+  border-radius: 2px;
+  font-size: .82rem;
+  line-height: 1.65;
+  color: var(--ink-2);
+  background: var(--hot-soft);
+}
+.r-detail .counterfactual b { color: var(--hot); font-family: var(--font-mono); font-size: .76rem; letter-spacing: .04em; }
+.resource-branch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 10px 13px;
+  border: 1px dashed var(--line-2);
+  border-radius: 3px;
+  font: 400 10.5px var(--font-mono);
+  color: var(--ink-3);
+}
+.resource-branch b { color: var(--ink-2); font-weight: 500; }
+
+/* ---------------- 批处理实验台 ---------------- */
+.lab {
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.lab-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.dc-readout { display: flex; align-items: baseline; gap: 9px; }
+.dc-readout .num {
+  font: 600 clamp(2.4rem, 5vw, 3.7rem)/1 var(--font-mono);
+  color: var(--hot);
+  letter-spacing: -.05em;
+  font-variant-numeric: tabular-nums;
+}
+.dc-readout .unit { font: 500 12px var(--font-mono); color: var(--ink-2); }
+.dc-sub { margin-top: 5px; font: 400 10px var(--font-mono); color: var(--ink-3); }
+.dc-sub s { color: var(--ink-3); text-decoration-color: var(--hot); }
+.lab-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.lab-controls .btn-row { justify-content: flex-end; }
+.slider-row { display: flex; align-items: center; gap: 9px; font: 400 10px var(--font-mono); color: var(--ink-3); }
+.slider-row input[type="range"] { width: clamp(130px, 22vw, 230px); accent-color: var(--accent); }
+.slider-row output { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.lab-body { padding: 16px 18px 18px; display: grid; gap: 16px; }
+.buf-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font: 400 10px var(--font-mono); color: var(--ink-3); }
+.buf-head b { color: var(--ink-2); font-weight: 500; }
+.buf-grid {
+  display: grid;
+  grid-template-columns: repeat(40, 1fr);
+  gap: 2px;
+  margin-top: 7px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: var(--sunk);
+  border-radius: 2px;
+}
+.buf-cell {
+  aspect-ratio: 1 / 1;
+  background: var(--surface-2);
+  border-radius: 1px;
+  transition: background .1s linear;
+}
+.buf-cell.on { background: var(--write); }
+.buf-cell.head { background: var(--accent); }
+.lab-bottom { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; align-items: start; }
+.slot-block h5, .lab-stats h5 {
+  margin: 0 0 7px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.slots { display: flex; flex-wrap: wrap; gap: 4px; }
+.slot {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-2);
+  border-radius: 2px;
+  background: var(--surface);
+}
+.slot.on { border-color: var(--hot); background: var(--slot-color, var(--hot)); }
+.slot.s0 { background: #f4f1e8; border-color: var(--ink-3); }
+.slot.s0.on { background: #fffdf5; }
+.slot-legend { margin-top: 7px; font: 400 9.5px/1.6 var(--font-mono); color: var(--ink-3); }
+.lab-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.lab-stats h5 { grid-column: 1 / -1; background: var(--surface); margin: 0; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+.stat {
+  background: var(--surface);
+  padding: 8px 9px;
+}
+.stat .v { font: 600 1rem/1.25 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; }
+.stat .k { font: 400 9px var(--font-mono); color: var(--ink-3); }
+.lab-status {
+  grid-column: 1 / -1;
+  background: var(--surface);
+  padding: 8px 9px;
+  font: 400 9.5px/1.5 var(--font-mono);
+  color: var(--ink-3);
+  border-top: 1px solid var(--line);
+}
+.lab-status b { color: var(--hot); font-weight: 500; }
+.lab.is-flushed .dc-readout .num { animation: flush-pulse .7s ease; }
+@keyframes flush-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.12); text-shadow: 0 0 18px var(--hot); }
+  100% { transform: scale(1); }
+}
+
+/* ---------------- Framebuffer 切换 ---------------- */
+.fb-tabs { margin-bottom: 14px; }
+.fb-pane svg { display: block; width: 100%; height: auto; }
+.fb-notes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.fb-notes h5 {
+  margin: 0 0 4px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.fb-notes ul { margin: 0; padding-left: 1.05em; font-size: .83rem; line-height: 1.6; color: var(--ink-2); }
+.fb-notes li + li { margin-top: 2px; }
+
+/* ---------------- 系统矩阵 ---------------- */
+.matrix { min-width: 760px; }
+.matrix th, .matrix td { text-align: center; }
+.matrix th:first-child, .matrix td:first-child { text-align: left; }
+.matrix tbody tr { cursor: pointer; }
+.matrix tbody tr.is-active td { background: var(--accent-soft); }
+.matrix tbody tr.is-active td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.matrix td:first-child { font-weight: 500; color: var(--ink); white-space: nowrap; }
+.matrix .stage { font: 400 9.5px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.matrix .rw {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  font: 600 9px var(--font-mono);
+  color: var(--ink-3);
+}
+.matrix .rw.r { color: var(--read); border-color: var(--read); }
+.matrix .rw.w { color: var(--write); border-color: var(--write); }
+.matrix .rw.rw { color: var(--ink); border-color: var(--write); background: var(--hot-soft); }
+.matrix .none { color: var(--ink-3); }
+.matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 13px;
+  border-top: 1px solid var(--line);
+  font: 400 9.5px var(--font-mono);
+  color: var(--ink-3);
+}
+.matrix-detail {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-soft);
+  font-size: .85rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.matrix-detail b { color: var(--ink); font-weight: 600; }
+.matrix-detail .tag { margin-right: 6px; }
+
+/* ---------------- 能力地图 ---------------- */
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.cap {
+  background: var(--surface);
+  padding: 13px 14px 14px;
+  min-width: 0;
+}
+.cap-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cap h4 { font-size: .9rem; font-weight: 600; color: var(--ink); }
+.cap p { margin-top: 4px; font-size: .78rem; line-height: 1.6; color: var(--ink-3); }
+.cap.no h4 { color: var(--ink-2); }
+.cap.no { background: var(--sunk); }
+.cap.mid { background: var(--surface); }
+.cap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 10px;
+  font: 400 9.5px var(--font-mono);
+  color: var(--ink-3);
+}
+
+/* ---------------- 路线 ---------------- */
+.phases { display: flex; flex-direction: column; }
+.phase {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.phase:last-child { border-bottom: 1px solid var(--line); }
+.phase .pnum {
+  font: 600 1.55rem/1 var(--font-mono);
+  color: var(--line-2);
+  letter-spacing: -.04em;
+  padding-top: 3px;
+}
+.phase .pnum small {
+  display: block;
+  margin-top: 5px;
+  font: 500 8.5px var(--font-mono);
+  letter-spacing: .16em;
+  color: var(--ink-3);
+}
+.phase.is-key .pnum { color: var(--hot); }
+.phase-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.phase-head h4 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.phase-head .tag { transform: translateY(-1px); }
+.phase p { margin-top: 4px; max-width: 78ch; font-size: .86rem; line-height: 1.7; color: var(--ink-2); }
+.phase-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+.phase-cols h5 {
+  margin: 0 0 3px;
+  font: 600 8.5px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.phase-cols ul { margin: 0; padding-left: 1.05em; font-size: .8rem; line-height: 1.6; color: var(--ink-2); }
+.phase-cols li + li { margin-top: 1px; }
+.phase-cols .ok h5 { color: var(--ok); }
+.phase-cols .ok ul { color: var(--ink-2); }
+.phase-note {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px dashed var(--line-2);
+  border-radius: 2px;
+  font: 400 9.5px/1.6 var(--font-mono);
+  color: var(--ink-3);
+}
+.phase-note b { color: var(--warn); font-weight: 500; }
+
+/* ---------------- 阶梯 / 规则 ---------------- */
+.ladder { list-style: none; margin: 1rem 0 0; padding: 0; counter-reset: rung; }
+.ladder li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 150px;
+  gap: 10px;
+  align-items: baseline;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: .86rem;
+  color: var(--ink-2);
+}
+.ladder li:last-child { border-bottom: 1px solid var(--line); }
+.ladder .r {
+  font: 600 10px var(--font-mono);
+  color: var(--accent);
+  counter-increment: rung;
+}
+.ladder .r::before { content: "0" counter(rung); }
+.ladder .when { font: 400 9.5px var(--font-mono); color: var(--ink-3); text-align: right; }
+.ladder b { color: var(--ink); font-weight: 600; }
+
+.rules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.rules > div { background: var(--surface); padding: 14px 16px; }
+.rules h4 {
+  margin-bottom: 7px;
+  font: 600 10px var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.rules .do h4 { color: var(--ok); }
+.rules .dont h4 { color: var(--hot); }
+.rules ul { margin: 0; padding-left: 1.05em; font-size: .83rem; line-height: 1.65; color: var(--ink-2); }
+.rules li + li { margin-top: 3px; }
+
+/* ---------------- 数据总线图 ---------------- */
+.bus-figure { padding: 8px 4px 0; }
+.bus-figure svg { display: block; width: 100%; height: auto; }
+
+/* ---------------- 源阅读 ---------------- */
+.read-list { counter-reset: read; }
+.read-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(160px, .55fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.read-item:last-child { border-bottom: 1px solid var(--line); }
+.read-item .n { font: 600 10px var(--font-mono); color: var(--accent); }
+.read-item .f { font: 500 10.5px var(--font-mono); color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.read-item .f small { display: block; margin-top: 2px; font: 400 9.5px var(--font-mono); color: var(--ink-3); }
+.read-item .q { font-size: .8rem; line-height: 1.6; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------------- 页脚速查 ---------------- */
+.cheat {
+  position: relative;
+  overflow: hidden;
+  background: var(--hero-bg);
+  color: var(--on-dark);
+  border-top: 1px solid var(--on-dark-line);
+  padding-block: clamp(3rem, 6vw, 5rem);
+}
+.cheat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+.cheat-inner { position: relative; z-index: 1; }
+.cheat .eyebrow { color: var(--on-dark-3); }
+.cheat .eyebrow .fig { color: var(--hero-accent); }
+.cheat .eyebrow::after { background: var(--on-dark-line); }
+.cheat h2 {
+  margin-top: .8rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-weight: 700;
+  color: var(--on-dark);
+}
+.cheat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 1.6rem;
+  border: 1px solid var(--on-dark-line);
+  background: var(--on-dark-line);
+}
+.cheat-block { background: var(--hero-bg); padding: 16px 18px; }
+.cheat-block h4 {
+  margin-bottom: 7px;
+  font: 600 9px var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--hero-cool);
+}
+.cheat-block pre {
+  margin: 0;
+  font: 400 11.5px/1.85 var(--font-mono);
+  color: var(--on-dark-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cheat-block pre b { color: var(--hero-accent); font-weight: 500; }
+.cheat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--on-dark-line);
+  font: 400 9.5px/1.7 var(--font-mono);
+  color: var(--on-dark-3);
+}
+.cheat-foot a { color: var(--on-dark-2); text-underline-offset: 3px; }
+.cheat-foot a:hover { color: var(--hero-cool); }
+.cheat-foot .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+
+/* ---------------- 附录 ---------------- */
+.footnote {
+  padding-block: 2rem 3rem;
+  font-size: .8rem;
+  line-height: 1.75;
+  color: var(--ink-3);
+}
+.footnote b { color: var(--ink-2); font-weight: 500; }
+
+/* ---------------- 通用网格 / 卡片 ---------------- */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.card {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+/* ---------------- 实体解剖 ---------------- */
+.entity-anatomy {
+  display: grid;
+  grid-template-columns: 235px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.entity-handle {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--sunk);
+  border-radius: 3px;
+}
+.entity-handle b {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 600;
+}
+.entity-handle code { font-family: var(--font-mono); font-size: 10px; color: var(--ink-2); }
+.entity-handle small { font: 400 9.5px/1.65 var(--font-mono); color: var(--ink-3); }
+.entity-handle .tag { align-self: flex-start; }
+.component-stack {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.comp-row {
+  display: grid;
+  grid-template-columns: minmax(145px, .8fr) minmax(0, 1.35fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 11px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.comp-row:last-child { border-bottom: 0; }
+.comp-name { font: 500 10.5px var(--font-mono); color: var(--ink); }
+.comp-data { font: 400 10.5px/1.5 var(--font-mono); color: var(--ink-3); min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------------- 通信机制 ---------------- */
+.mech-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin-top: 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--line);
+}
+.mech { background: var(--surface); padding: 16px 18px; min-width: 0; }
+.mech-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.mech-meta { font: 400 9px var(--font-mono); color: var(--ink-3); letter-spacing: .07em; white-space: nowrap; }
+.mech h4 { font-family: var(--font-display); font-size: 1rem; font-weight: 600; margin-bottom: 5px; }
+.mech p { font-size: .84rem; line-height: 1.7; color: var(--ink-2); }
+.mech code {
+  font-family: var(--font-mono);
+  font-size: .85em;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 2px;
+  white-space: nowrap;
+}
+.mech-ex {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: .78rem;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+.mech-ex code { font-family: var(--font-mono); color: var(--ink-2); background: transparent; border: 0; padding: 0; }
+
+/* ---------------- 响应式 ---------------- */
+.scroll-x > svg { display: block; width: 100%; height: auto; }
+.swipe-hint {
+  display: none;
+  margin-top: 6px;
+  font: 400 9.5px var(--font-mono);
+  color: var(--ink-3);
+  letter-spacing: .04em;
+}
+@media (max-width: 760px) {
+  .scroll-x > svg.wide { width: 720px; max-width: none; min-width: 720px; }
+  .swipe-hint { display: block; }
+}
+
+@media (max-width: 1000px) {
+  .hero-inner { grid-template-columns: 1fr; }
+  .hero-schema { max-width: 640px; }
+  .split, .boot-grid, .frame-grid { grid-template-columns: 1fr; }
+  .grid3 { grid-template-columns: 1fr; }
+  .frame-steps { border-right: 0; border-bottom: 1px solid var(--line); }
+  .frame-detail { position: static; }
+  .boot-panel { position: static; }
+  .lab-bottom { grid-template-columns: 1fr; }
+  .cap-grid { grid-template-columns: repeat(3, 1fr); }
+  .rules { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .topbar-inner { gap: 10px; }
+  .brand-text { display: none; }
+  .grid2, .mech-grid { grid-template-columns: 1fr; }
+  .entity-anatomy { grid-template-columns: 1fr; }
+  .frame-top .transport { flex-wrap: wrap; }
+  .subhead { flex-wrap: wrap; }
+  .subhead .hint { display: none; }
+  .frame-detail {
+    order: -1;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + 62px);
+    z-index: 6;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 16px;
+  }
+  .hero-facts { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+  .hero-fact { padding-top: 10px; }
+  .phase { grid-template-columns: 52px minmax(0, 1fr); gap: 12px; }
+  .phase-cols { grid-template-columns: 1fr; }
+  .cap-grid { grid-template-columns: 1fr 1fr; }
+  .cheat-grid { grid-template-columns: 1fr; }
+  .ladder li { grid-template-columns: 30px minmax(0, 1fr); }
+  .ladder .when { grid-column: 2; text-align: left; }
+  .read-item { grid-template-columns: 26px minmax(0, 1fr); }
+  .read-item .q { grid-column: 2; }
+  .frame-top .transport { margin-left: 0; width: 100%; justify-content: space-between; }
+  .lab-head { grid-template-columns: 1fr; align-items: start; }
+  .lab-controls { align-items: flex-start; }
+  .lab-controls .btn-row { justify-content: flex-start; }
+  .slider-row { width: 100%; }
+  .slider-row input[type="range"] { flex: 1; width: auto; }
+}
+@media (max-width: 520px) {
+  :root { --sec-space: 3.6rem; }
+  .nav a { padding: 7px 5px; font-size: 9.5px; }
+  .nav .num { display: none; }
+  .hero h1 { font-size: clamp(2.2rem, 10vw, 3rem); }
+  .hero-inner { padding-top: 2.6rem; }
+  .hero-lede { font-size: .96rem; }
+  .stratum { grid-template-columns: 16px 1fr; }
+  .stratum .rank { grid-column: 2; padding-top: 0; }
+  .stratum .mods { grid-column: 2; }
+  .ld-grid, .rw-grid, .fb-notes { grid-template-columns: 1fr; }
+  .cap-grid { grid-template-columns: 1fr; }
+  .phase { grid-template-columns: 1fr; }
+  .phase .pnum { display: flex; align-items: baseline; gap: 8px; }
+  .phase .pnum small { margin-top: 0; }
+  .buf-grid { grid-template-columns: repeat(20, 1fr); }
+  .slot { width: 17px; height: 17px; }
+  .comp-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .comp-data { grid-column: 1 / -1; }
+  .frame-top { align-items: flex-start; }
+  .frame-top .tabs { width: 100%; }
+  .frame-top .tabs button { flex: 1; }
+  .lab-stats { grid-template-columns: 1fr 1fr; }
+  .hero-facts { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+/* Hero 流程图 */
+.hs-flow { stroke-dasharray: 3 5; animation: hs-flow 1.6s linear infinite; }
+@keyframes hs-flow { to { stroke-dashoffset: -16; } }
+
+/* SVG 通用图元 */
+.dg text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+.dg .t-title { font-size: 12px; font-weight: 600; fill: var(--ink); }
+.dg .t-strong { fill: var(--ink); font-weight: 500; }
+.dg .t-small { font-size: 9.5px; fill: var(--ink-3); }
+.dg .t-accent { fill: var(--accent); }
+.dg .t-read { fill: var(--read); }
+.dg .t-write { fill: var(--write); }
+.dg .t-event { fill: var(--event); }
+.dg .t-cool { fill: var(--cool); }
+.dg .box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.dg .box-soft { fill: var(--surface-2); stroke: var(--line); stroke-width: 1; }
+.dg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1; }
+.dg .box-write { fill: var(--hot-soft); stroke: var(--write); stroke-width: 1; }
+.dg .box-event { fill: var(--event-soft); stroke: var(--event); stroke-width: 1; stroke-dasharray: 5 4; }
+.dg .box-cool { fill: var(--cool-soft); stroke: var(--cool); stroke-width: 1; }
+.dg .ln { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
+.dg .ln-accent { fill: none; stroke: var(--accent); stroke-width: 1.4; }
+.dg .ln-write { fill: none; stroke: var(--write); stroke-width: 1.4; }
+.dg .ln-event { fill: none; stroke: var(--event); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.dg .flow { fill: none; stroke: var(--accent); stroke-width: 1.3; stroke-dasharray: 3 5; animation: dash-flow 1.5s linear infinite; }
+.dg .flow-write { fill: none; stroke: var(--write); stroke-width: 1.3; stroke-dasharray: 3 5; animation: dash-flow 1.5s linear infinite; }
+@keyframes dash-flow { to { stroke-dashoffset: -24; } }
+.dg .marker-line { stroke: var(--line-2); }
+.dg .marker-write { stroke: var(--write); }
+.dg .marker-event { stroke: var(--event); }
+.dg .marker-accent { stroke: var(--accent); }
+</style>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="topbar">
+  <div class="shell topbar-inner">
+    <a class="brand" href="#top" aria-label="回到顶部">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span class="brand-text">Bedrock <b>架构参考</b></span>
+    </a>
+    <nav class="nav" aria-label="章节索引">
+      <a href="#map"><span class="num">00</span> 全图</a>
+      <a href="#boot"><span class="num">01</span> 启动</a>
+      <a href="#frame"><span class="num">02</span> 一帧</a>
+      <a href="#renderer"><span class="num">03</span> 渲染</a>
+      <a href="#ecs"><span class="num">04</span> 场景</a>
+      <a href="#talk"><span class="num">05</span> 通信</a>
+      <a href="#build"><span class="num">06</span> 搭建</a>
+      <a href="#read"><span class="num">07</span> 读码</a>
+    </nav>
+    <span class="progress" id="progress" aria-hidden="true"></span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="shell hero-inner">
+      <div class="hero-copy">
+        <div class="hero-kicker">Hazel / Architecture Cutaway</div>
+        <h1>把游戏引擎<br><em>拆开</em>看看</h1>
+        <p class="hero-lede">
+          Hazel 公开版是一个 2D 教学引擎，但它把游戏引擎最值钱的部分做完了：
+          <strong>一条不会反向依赖的分层、一个只读的渲染器、一套把系统接在一起的组件总线。</strong>
+          这页用可操作的图和关键代码，解释每层为什么存在，以及一帧里数据到底怎么走。
+        </p>
+        <div class="hero-actions">
+          <a class="btn-hero" href="#map">从依赖链开始 <span class="arrow" aria-hidden="true">↓</span></a>
+          <a class="btn-hero-ghost" href="#renderer">直接看批处理实验</a>
+        </div>
+        <div class="hero-meta">
+          <span>基于 TheCherno/Hazel 公开仓库</span>
+          <span>最后提交 2023-10</span>
+          <span>Apache-2.0</span>
+          <span>对照 Bedrock</span>
+        </div>
+      </div>
+
+      <div class="hero-schema" aria-label="一帧数据流示意">
+        <div class="hero-schema-head"><span>FIG. A — 一帧的数据流</span><b>READ / WRITE</b></div>
+        <svg viewBox="0 0 424 480" role="img" aria-label="输入经脚本和 AI 到物理，物理写 ECS，渲染器读 ECS 画到 GPU，形成下一帧">
+          <defs>
+            <marker id="hs-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#5d7a87"></path>
+            </marker>
+            <marker id="hs-arrow-write" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#ff8a5f"></path>
+            </marker>
+            <marker id="hs-arrow-cool" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#79c6e6"></path>
+            </marker>
+          </defs>
+
+          <rect x="0" y="20" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="12" y="38" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">INPUT</text>
+          <text x="12" y="52" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">事件 + 轮询 · 帧首</text>
+
+          <rect x="0" y="84" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="12" y="102" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">SCRIPTING</text>
+          <text x="12" y="116" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">游戏逻辑 · 写玩法组件</text>
+
+          <rect x="220" y="84" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="232" y="102" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">AI</text>
+          <text x="232" y="116" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">决策 · 只写 Intent</text>
+
+          <rect x="0" y="148" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="12" y="166" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">PHYSICS</text>
+          <text x="12" y="180" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">固定步长 · 读意图写 Transform</text>
+
+          <rect x="220" y="148" width="180" height="40" rx="3" fill="none" stroke="#3b5968" stroke-dasharray="4 4"></rect>
+          <text x="232" y="166" fill="#a3b7c0" font-family="IBM Plex Mono, monospace" font-size="10">EVENT QUEUE</text>
+          <text x="232" y="180" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">碰撞进出 · 低频通知</text>
+
+          <rect x="0" y="218" width="400" height="74" rx="3" fill="rgba(255,138,95,.07)" stroke="#ff8a5f"></rect>
+          <text x="12" y="236" fill="#ff8a5f" font-family="IBM Plex Mono, monospace" font-size="9" letter-spacing="1">ECS REGISTRY · 数据总线</text>
+          <text x="12" y="253" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="9.5">Transform · Rigidbody · Collider · Sprite</text>
+          <text x="12" y="270" fill="#a3b7c0" font-family="IBM Plex Mono, monospace" font-size="9.5">Intent · Camera · Animator · AudioSource · UUID</text>
+          <text x="338" y="236" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">SHARED</text>
+
+          <rect x="0" y="320" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="12" y="338" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">RENDERER 2D</text>
+          <text x="12" y="352" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">只读 · 攒批 · 一次 DrawIndexed</text>
+
+          <rect x="220" y="320" width="180" height="40" rx="3" fill="rgba(255,255,255,.035)" stroke="#27404c"></rect>
+          <text x="232" y="338" fill="#e9f0f2" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">AUDIO</text>
+          <text x="232" y="352" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="9">读位置 · 播声音</text>
+
+          <rect x="0" y="388" width="400" height="38" rx="3" fill="rgba(121,198,230,.06)" stroke="#3b5968"></rect>
+          <text x="12" y="411" fill="#79c6e6" font-family="IBM Plex Mono, monospace" font-size="10" font-weight="600">GPU → SwapBuffers → 下一帧</text>
+
+          <path d="M90 60 V84" stroke="#5d7a87" stroke-width="1.2" fill="none" marker-end="url(#hs-arrow)"></path>
+          <path d="M180 40 H310 V84" stroke="#5d7a87" stroke-width="1.2" fill="none" marker-end="url(#hs-arrow)"></path>
+          <path d="M90 124 V148" stroke="#5d7a87" stroke-width="1.2" fill="none" marker-end="url(#hs-arrow)"></path>
+          <path d="M220 104 H204 V168 H180" stroke="#5d7a87" stroke-width="1.2" fill="none" marker-end="url(#hs-arrow)"></path>
+          <text x="188" y="142" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="8.5">Intent</text>
+          <path d="M90 188 V218" stroke="#ff8a5f" stroke-width="1.4" fill="none" marker-end="url(#hs-arrow-write)"></path>
+          <text x="99" y="207" fill="#ff8a5f" font-family="IBM Plex Mono, monospace" font-size="8.5">写 Transform</text>
+          <path d="M90 292 V320" stroke="#79c6e6" stroke-width="1.4" fill="none" marker-end="url(#hs-arrow-cool)"></path>
+          <text x="99" y="309" fill="#79c6e6" font-family="IBM Plex Mono, monospace" font-size="8.5">读</text>
+          <path d="M310 292 V320" stroke="#79c6e6" stroke-width="1.4" fill="none" marker-end="url(#hs-arrow-cool)"></path>
+          <text x="319" y="309" fill="#79c6e6" font-family="IBM Plex Mono, monospace" font-size="8.5">读</text>
+          <path d="M90 360 V388" stroke="#5d7a87" stroke-width="1.2" fill="none" marker-end="url(#hs-arrow)"></path>
+          <path d="M400 407 H414 V40 H180" stroke="#3b5968" stroke-width="1.1" stroke-dasharray="3 5" fill="none" marker-end="url(#hs-arrow)" class="hs-flow"></path>
+          <text x="410" y="230" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="8.5" transform="rotate(90 410 230)">下一帧</text>
+          <text x="0" y="12" fill="#76909b" font-family="IBM Plex Mono, monospace" font-size="8.5" letter-spacing="1.2">FRAME LOOP / 主线程</text>
+          <text x="0" y="458" fill="#526d79" font-family="IBM Plex Mono, monospace" font-size="8.5">橙 = 写 · 蓝 = 读 · 虚线 = 低频事件</text>
+          <text x="0" y="472" fill="#526d79" font-family="IBM Plex Mono, monospace" font-size="8.5">Hazel 公开版把脚本、物理、渲染都串在主线程上</text>
+        </svg>
+        <div class="hero-schema-foot">
+          <span>组件 = 共享内存</span><span>事件 = 通知</span><span>接口 = 能力</span>
+        </div>
+      </div>
+
+      <div class="hero-facts">
+        <div class="hero-fact"><b>20,000 → 1</b><span>QUADS / DRAW CALL</span></div>
+        <div class="hero-fact"><b>32</b><span>TEXTURE SLOTS</span></div>
+        <div class="hero-fact"><b>4</b><span>RENDERER LAYERS</span></div>
+        <div class="hero-fact"><b>0</b><span>引擎自建线程 · 公开版</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="map">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 00</span><span>全局结构 / Dependency Strata</span></div>
+        <h2>先把“谁知道谁”排成一条链</h2>
+        <p class="lede">
+          Hazel 没有把窗口、场景、渲染器平铺在一起。它按“变化速度”分层：客户端变得最快，平台层变得最慢；
+          依赖只能从上往下。点开任意一层，看看它的职责、它刻意不知道什么，以及这条边界为什么值得守。
+        </p>
+      </div>
+
+      <div class="split">
+        <div>
+          <div class="strata" role="group" aria-label="引擎分层，点击查看详情">
+            <button class="stratum" type="button" data-layer="client">
+              <span class="rank">L5</span>
+              <span class="mods">
+                <span class="module">Sandbox</span><span class="module">Hazelnut</span>
+                <span class="layer-name">客户端层 · 游戏与编辑器</span>
+              </span>
+            </button>
+            <button class="stratum" type="button" data-layer="app">
+              <span class="rank">L4</span>
+              <span class="mods">
+                <span class="module">Application</span><span class="module">LayerStack</span><span class="module">Window</span><span class="module">Input</span><span class="module">Events</span><span class="module">Time</span>
+                <span class="layer-name">应用层 · 主循环与扩展点</span>
+              </span>
+            </button>
+            <button class="stratum is-active" type="button" data-layer="scene">
+              <span class="rank">L3</span>
+              <span class="mods">
+                <span class="module">Scene</span><span class="module">Entity</span><span class="module">Components</span><span class="module">Serializer</span><span class="module">Project</span>
+                <span class="layer-name">场景层 · ECS 与序列化</span>
+              </span>
+            </button>
+            <button class="stratum" type="button" data-layer="render">
+              <span class="rank">L2</span>
+              <span class="mods">
+                <span class="module">Renderer2D</span><span class="module">Camera</span><span class="module">EditorCamera</span>
+                <span class="layer-name">渲染前端 · 场景级 API 与批处理</span>
+              </span>
+            </button>
+            <button class="stratum" type="button" data-layer="rhi">
+              <span class="rank">L1</span>
+              <span class="mods">
+                <span class="module">RenderCommand</span><span class="module">RendererAPI</span><span class="module">Shader</span><span class="module">Texture</span><span class="module">Buffer</span><span class="module">Framebuffer</span>
+                <span class="layer-name">RHI · 门面、虚接口、资源抽象</span>
+              </span>
+            </button>
+            <button class="stratum" type="button" data-layer="platform">
+              <span class="rank">L0</span>
+              <span class="mods">
+                <span class="module">WindowsWindow</span><span class="module">GraphicsContext</span><span class="module">OpenGL*</span><span class="module">GLFW</span>
+                <span class="layer-name">平台层 · 唯一知道操作系统与图形 API 的地方</span>
+              </span>
+            </button>
+          </div>
+          <div class="forbidden">禁止：下层 include 上层 · 引擎核心 include 编辑器</div>
+          <div class="resource-branch">
+            <b>依赖倒置的例外</b>
+            <span>平台实现 include 接口；接口不知道实现。换后端只改工厂与 Platform。</span>
+          </div>
+        </div>
+
+        <aside class="layer-detail" id="layerDetail" aria-live="polite">
+          <div class="ld-top"><span class="ld-rank">L3 / SCENE</span><h4>Scene / ECS 场景层</h4></div>
+          <p>持有 <code>entt::registry</code>、实体句柄、组件、视口尺寸和物理世界。它决定“本帧按什么顺序更新场景”，并在运行时把可渲染组件交给渲染前端。场景是数据与调度的家，不是渲染器的一部分。</p>
+          <div class="ld-grid">
+            <div>
+              <h5>它知道</h5>
+              <ul>
+                <li>所有组件类型与实体生命周期</li>
+                <li>脚本、物理、动画的更新顺序</li>
+                <li><code>Renderer2D</code> 的前端 API</li>
+                <li>YAML / UUID / 项目目录</li>
+              </ul>
+            </div>
+            <div>
+              <h5>它刻意不知道</h5>
+              <ul>
+                <li>OpenGL 调用与 GL 类型</li>
+                <li>ImGui、编辑器面板与窗口布局</li>
+                <li>游戏具体规则（那属于脚本）</li>
+                <li>窗口系统与输入设备细节</li>
+              </ul>
+            </div>
+          </div>
+          <div class="ld-why"><b>WHY</b> — 场景只描述“世界里有什么”，渲染只描述“怎么画”。把两者分开，编辑器、运行时、无头测试都能复用同一个 Scene，而换渲染后端不用动世界数据。</div>
+        </aside>
+      </div>
+
+      <div class="subhead"><span class="idx">00.1</span><h3>分层不是类多，是把变化关进底层</h3><span class="hint">DEPENDENCY DIRECTION</span></div>
+      <div class="prose">
+        <p>
+          判断一个引擎分层是否可信，只看一件事：<strong>上层能不能在不改下层的情况下被替换</strong>。
+          Hazel 把“游戏规则”“编辑器 UI”“图形 API”“窗口系统”分别放在不同的层里，让它们各自按不同速度变化。
+          这带来四个直接收益：
+        </p>
+      </div>
+      <div class="rules">
+        <div class="do">
+          <h4>守住的规则</h4>
+          <ul>
+            <li>只有 <code>Platform/*</code> 知道图形 API、窗口系统、操作系统。</li>
+            <li>场景与游戏代码永远不 <code>#include &lt;glad/glad.h&gt;</code>，只调渲染前端。</li>
+            <li>引擎核心不依赖编辑器；Hazelnut 只是“另一个 Application + 一个 EditorLayer”。</li>
+            <li>资源创建统一走 <code>Create()</code> 工厂，后端选择集中在 <code>RendererAPI::API</code>。</li>
+            <li>第三方库类型不进入组件的序列化字段（Box2D 用 <code>void*</code> 隔离）。</li>
+          </ul>
+        </div>
+        <div class="dont">
+          <h4>换来什么</h4>
+          <ul>
+            <li><b>可移植</b>：换 Vulkan / Metal / D3D12，只改 Platform 层与工厂分支。</li>
+            <li><b>可测试</b>：可以做一个 <code>NullRendererAPI</code>，无窗口跑逻辑与场景。</li>
+            <li><b>可裁剪</b>：Slang、2D 游戏、编辑器共用引擎核心。</li>
+            <li><b>可并行开发</b>：接口定好后，后端和玩法可以同时推进。</li>
+            <li><b>编译隔离</b>：改一个后端实现，不会让场景代码全量重编。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="why">
+        <span class="why-label">为什么这条边界值得守</span>
+        <p>
+          分层的成本是“多一层间接调用”，收益是<strong>把变化限制在它该发生的地方</strong>。
+          Hazel 的渲染前端不知道 OpenGL；场景不知道 ImGui；编辑器不是引擎的特殊分支。
+          所以同一个场景可以进编辑器、进游戏、进测试，而它们的差别只是“谁来驱动 Scene、画到哪里”。
+        </p>
+        <p>
+          对照 Bedrock：<code>Window</code> 用 <code>unique_ptr&lt;RenderContext&gt;</code> 持有抽象基类，但 <code>RenderContext</code> 没有虚析构——这是第一优先级要修的 UB，也是“抽象边界没闭合”的典型症状。
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="boot">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 01</span><span>启动装配 / Boot Sequence</span></div>
+        <h2>八步把一个引擎装起来</h2>
+        <p class="lede">
+          Hazel 的 <code>main()</code> 只有一行 <code>CreateApplication()</code>。真正的装配发生在构造函数里，
+          顺序不是随意的：窗口必须先于 GL 上下文，上下文必须先于任何 GL 调用，渲染器必须先于第一帧。
+          按播放，看每一步创建了什么、为什么必须在这个位置。
+        </p>
+      </div>
+
+      <div class="boot-grid">
+        <div class="boot-list" id="bootList" role="group" aria-label="启动装配步骤">
+          <button class="boot-step is-active" type="button" data-boot="0">
+            <span class="n">01</span>
+            <span><span class="t">入口只做一件事</span><span class="s">main() → CreateApplication()</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="1">
+            <span class="n">02</span>
+            <span><span class="t">Application 接管所有权</span><span class="s">Window · LayerStack · s_Instance</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="2">
+            <span class="n">03</span>
+            <span><span class="t">创建窗口</span><span class="s">Window::Create → GLFW</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="3">
+            <span class="n">04</span>
+            <span><span class="t">创建 GL 上下文</span><span class="s">GraphicsContext::Init → GLAD</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="4">
+            <span class="n">05</span>
+            <span><span class="t">接上事件回调</span><span class="s">SetEventCallback → Application::OnEvent</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="5">
+            <span class="n">06</span>
+            <span><span class="t">选择渲染后端</span><span class="s">Renderer::Init → RendererAPI::Create</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="6">
+            <span class="n">07</span>
+            <span><span class="t">预分配 2D 渲染资源</span><span class="s">Renderer2D::Init → 大缓冲 / 白纹理 / UBO</span></span>
+          </button>
+          <button class="boot-step" type="button" data-boot="7">
+            <span class="n">08</span>
+            <span><span class="t">挂 UI，进入循环</span><span class="s">PushOverlay(ImGuiLayer) → Run()</span></span>
+          </button>
+        </div>
+
+        <aside class="boot-panel" id="bootPanel" aria-live="polite">
+          <div id="bootDetail">
+            <div class="bp-top"><span class="bp-num">STEP 01 / 08</span><span class="tag tag-accent">入口</span></div>
+            <h4>入口只做一件事</h4>
+            <div class="bp-field"><span class="k">发生什么</span><span class="v"><code>main()</code> 调用客户端提供的 <code>CreateApplication()</code>，拿到一个 <code>Application*</code>，再调用 <code>Run()</code>。引擎库不关心返回的是 Sandbox 还是 Hazelnut。</span></div>
+            <div class="bp-field"><span class="k">为什么在这个位置</span><span class="v">客户端的类型必须由客户端决定。入口模板把“创建哪个 App”倒置成一个工厂函数，引擎库因此可以独立编译。</span></div>
+            <div class="bp-field"><span class="k">所有权</span><span class="v"><code>Application*</code> 由 <code>main</code> 负责 <code>delete</code>；构造函数内部再分配 Window 与 Layer。</span></div>
+            <div class="bp-field"><span class="k">已装配</span><span class="v"><span class="obj-chips" id="bootObjects"><span class="obj-chip on">Application</span><span class="obj-chip">Window</span><span class="obj-chip">GL Context</span><span class="obj-chip">Event Callback</span><span class="obj-chip">RendererAPI</span><span class="obj-chip">Renderer2D</span><span class="obj-chip">ImGuiLayer</span></span></span></div>
+          </div>
+          <div class="btn-row" style="margin-top:14px">
+            <button class="btn btn-accent" type="button" id="bootPlay">▶ 播放装配</button>
+            <button class="btn" type="button" id="bootReset">重置</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Hazel/src/Hazel/Core/EntryPoint.h · Application.cpp</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">// 客户端只实现这个工厂
+Application* CreateApplication() {
+    return new Sandbox();          // 或 Hazelnut
+}
+
+int main(int argc, char** argv) {
+    auto app = CreateApplication();
+    app->Run();
+    delete app;
+}
+
+Application::Application() {
+    s_Instance = this;
+    Log::Init();
+
+    m_Window = Window::Create();                       // 平台实现
+    m_Window->SetEventCallback(BIND_EVENT_FN(OnEvent));
+
+    Renderer::Init();                                  // 选后端 + 全局状态
+    Renderer2D::Init();                                // 大缓冲 / 白纹理 / shader
+
+    m_ImGuiLayer = new ImGuiLayer();
+    PushOverlay(m_ImGuiLayer);
+}</code></pre>
+        <div class="code-note">节选 · 为阅读做了精简；实际代码使用 Scope&lt;Window&gt;、LAYER 宏与更细的初始化分支。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">01.1</span><h3>所有权先定，生命周期才不会散</h3><span class="hint">WHO OWNS WHAT</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>对象</th><th>所有权</th><th>释放方式</th><th>为什么</th></tr></thead>
+          <tbody>
+            <tr><td class="td-mono">Window</td><td><code>Scope&lt;Window&gt;</code></td><td>Application 析构自动释放</td><td>唯一拥有，窗口只有一个</td></tr>
+            <tr><td class="td-mono">Layer</td><td>裸 <code>Layer*</code>，LayerStack 拥有</td><td>Pop / 析构时 delete</td><td>Push 即拥有；层是长期对象</td></tr>
+            <tr><td class="td-mono">Shader / Texture / Buffer / VAO / FBO / UBO</td><td><code>Ref&lt;T&gt;</code>（shared_ptr）</td><td>最后一个引用释放</td><td>资源在多个组件 / 系统间共享</td></tr>
+            <tr><td class="td-mono">RendererAPI</td><td>静态 <code>Scope&lt;RendererAPI&gt;</code></td><td>进程退出</td><td>后端是进程级单例</td></tr>
+            <tr><td class="td-mono">Renderer2D 资源</td><td>静态 <code>Renderer2DData s_Data</code></td><td>进程退出</td><td>一个批次状态，全局唯一</td></tr>
+            <tr><td class="td-mono">Box2D body / fixture</td><td>组件里的 <code>void*</code>，Scene 创建 / 销毁</td><td>OnRuntimeStop 清空</td><td>运行时对象不进入序列化数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="why w-cool">
+        <span class="why-label">抽象的成本与收益</span>
+        <p>
+          <code>Ref</code> / <code>Scope</code> 不是语法糖，而是把所有权意图写进类型：共享资源用 <code>Ref</code>，唯一拥有用 <code>Scope</code>，
+          工厂统一 <code>CreateRef</code> / <code>CreateScope</code>。代价是多一层控制块；收益是<strong>资源可以在组件、脚本、编辑器之间安全共享，且释放时机可推理</strong>。
+        </p>
+        <p>
+          反例是 Bedrock 目前的 <code>RenderContext</code>：抽象基类没有虚析构，却被 <code>unique_ptr&lt;RenderContext&gt;</code> 持有。
+          只要有人在工厂里返回派生类，销毁就是未定义行为——所有权约定必须和虚接口一起闭合。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="frame">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 02</span><span>一帧 / Frame Flow</span></div>
+        <h2>一帧里，数据怎么流动</h2>
+        <p class="lede">
+          引擎的“架构”最终都落在每帧固定的顺序上。谁先读、谁后写，决定了同一帧里系统会不会打架。
+          先看 Hazel 公开版真实的七步循环；切到蓝图，看一台完整引擎应该怎样把脚本、AI、物理、动画和渲染排进同一条时间线。
+        </p>
+      </div>
+
+      <div class="frame-lab">
+        <div class="frame-top">
+          <div class="tabs" role="tablist" aria-label="帧流程模式">
+            <button type="button" role="tab" aria-selected="true" data-framemode="hazel">Hazel 实际帧</button>
+            <button type="button" role="tab" aria-selected="false" data-framemode="blueprint">完整引擎蓝图</button>
+          </div>
+          <div class="transport">
+            <button class="btn" type="button" id="framePrev" aria-label="上一步">← 上一步</button>
+            <button class="btn btn-accent" type="button" id="framePlay">▶ 播放</button>
+            <button class="btn" type="button" id="frameNext" aria-label="下一步">下一步 →</button>
+            <span class="counter" id="frameCounter">01 / 07</span>
+          </div>
+        </div>
+        <div class="frame-grid">
+          <ol class="frame-steps" id="frameSteps">
+            <li><button class="frame-step is-active" type="button" data-step="0"><span class="n">01</span><span class="t">取时间<small>Time → Timestep</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="1"><span class="n">02</span><span class="t">主线程队列<small>ExecuteMainThreadQueue</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="2"><span class="n">03</span><span class="t">Layer::OnUpdate<small>逻辑 / 场景更新</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="3"><span class="n">04</span><span class="t">ImGui Begin<small>开始一帧 UI</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="4"><span class="n">05</span><span class="t">Layer::OnImGuiRender<small>面板 / 视口 / Gizmo</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="5"><span class="n">06</span><span class="t">ImGui End<small>Render + RenderDrawData</small></span><span class="dot"></span></button></li>
+            <li><button class="frame-step" type="button" data-step="6"><span class="n">07</span><span class="t">Window::OnUpdate<small>PollEvents + SwapBuffers</small></span><span class="dot"></span></button></li>
+          </ol>
+          <aside class="frame-detail" id="frameDetail" aria-live="polite">
+            <div class="fd-k">STEP 01 / HAZEL</div>
+            <h4>取时间，得到本帧的 dt</h4>
+            <p>记录 <code>now</code> 与上一帧的差，得到 <code>Timestep</code>。所有 Layer 共享同一个 dt，所以逻辑不会写死 60Hz；但公开版没有固定步长累加器，物理直接吃帧 dt。</p>
+            <div class="rw-grid">
+              <div><h5>读取</h5><div class="comp-list"><span class="comp">系统时钟</span><span class="comp">上一帧时间</span></div></div>
+              <div><h5>写出</h5><div class="comp-list"><span class="comp w">Timestep</span></div></div>
+            </div>
+            <div class="frame-note"><b>位置理由</b> — 时间必须最先确定，否则本帧的所有更新都读不到统一的 dt。</div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Hazel/src/Hazel/Core/Application.cpp · Run()</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">void Application::Run() {
+    while (m_Running) {
+        float time = Time::GetTime();
+        Timestep ts = time - m_LastFrameTime;
+        m_LastFrameTime = time;
+
+        ExecuteMainThreadQueue();              // 跨线程任务回到主线程
+
+        if (!m_Minimized) {
+            for (Layer* layer : m_LayerStack)
+                layer->OnUpdate(ts);           // 逻辑 / 场景更新
+
+            m_ImGuiLayer->Begin();
+            for (Layer* layer : m_LayerStack)
+                layer->OnImGuiRender();        // 编辑器 UI / 游戏内 UI
+            m_ImGuiLayer->End();               // ImGui::Render + RenderDrawData
+        }
+
+        m_Window->OnUpdate();                  // glfwPollEvents + SwapBuffers
+    }
+}</code></pre>
+        <div class="code-note">Update 在前，UI 在后，SwapBuffers 最后。编辑器把场景画到 Framebuffer，ImGui 只是把那张纹理当图片贴进面板。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">02.1</span><h3>顺序的三条硬规则</h3><span class="hint">ORDERING CONTRACT</span></div>
+      <div class="grid3">
+        <div class="card">
+          <span class="tag tag-accent">01 输入最先</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">事件泵与轮询必须在逻辑之前刷新。否则“按下跳跃”要等到下一帧才被读到，输入延迟会叠加。</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-hot">02 先决定，后执行</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">脚本与 AI 先写“意图”，物理再执行。AI 不直接改刚体或 Transform；它只表达想以多快、往哪走。</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-cool">03 渲染最后且只读</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">渲染器是消费者：读最终世界变换与可渲染组件，输出 GPU 命令，绝不修改场景。结构变更延迟到帧尾。</p>
+        </div>
+      </div>
+
+      <div class="subhead"><span class="idx">02.2</span><h3>Hazel 的简化，以及补上它要写的代码</h3><span class="hint">FIXED VS VARIABLE STEP</span></div>
+      <div class="prose">
+        <p>
+          Hazel 公开版直接用帧 dt 驱动 Box2D。简单，但物理结果会随帧率变化；高负载时一帧 dt 变大，碰撞可能穿透。
+          一台要长期维护的引擎，逻辑/物理/AI 用<strong>固定步长</strong>，渲染用<strong>可变步长 + 插值</strong>。
+          这不是额外复杂度，而是把不确定的帧率隔离在物理之外。
+        </p>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="file">通用蓝图 · 固定步长累加器</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">const float fixedDt = 1.0f / 60.0f;
+accumulator += frameDt;
+
+while (accumulator >= fixedDt) {
+    UpdateGameplay(fixedDt);      // 脚本：先决定
+    physics.Step(fixedDt);        // 物理：再执行
+    previous = current;
+    accumulator -= fixedDt;
+}
+
+float alpha = accumulator / fixedDt;
+Render(lerp(previous, current, alpha));   // 渲染插值，避免抖动</code></pre>
+        <div class="code-note">Hazel 公开版没有这一步，这是 Bedrock 在物理阶段应该补的确定性基础。</div>
+      </div>
+      <div class="why w-hot">
+        <span class="why-label">Hazel 的现状</span>
+        <p>
+          <code>Scene::OnUpdateRuntime(ts)</code> 把脚本、物理、Transform 同步、<code>Renderer2D::BeginScene</code>、提交精灵、<code>EndScene</code> 全塞在一个函数里。
+          这不是“错的架构”，而是教学版的取舍：<strong>用最少的抽象把闭环跑通</strong>。当系统变多，这个函数必须拆成有声明读写集的系统，并由调度器排序——这就是后面“完整引擎蓝图”要做的事。
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="renderer">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 03</span><span>渲染 / Renderer Stack</span></div>
+        <h2>画面：四层抽象和一台批处理机器</h2>
+        <p class="lede">
+          Hazel 的渲染器不是“一个会画东西的类”。它把“画什么”“怎么转发”“后端是什么”“API 怎么调”拆成四层，
+          再用一个批处理器把两万个精灵压成一两次 draw call。点开每一层，看它只做什么、刻意不做什么，以及去掉它会失去什么。
+        </p>
+      </div>
+
+      <div class="split">
+        <div class="rstack" id="rstack" role="group" aria-label="渲染抽象四层">
+          <button class="rlayer is-active" type="button" data-rlayer="front">
+            <span class="n">L3</span>
+            <span class="t">渲染前端<small>Renderer2D / BeginScene / Submit / Flush</small></span>
+            <span class="c">画什么</span>
+          </button>
+          <button class="rlayer" type="button" data-rlayer="facade">
+            <span class="n">L2</span>
+            <span class="t">静态门面<small>RenderCommand</small></span>
+            <span class="c">转发</span>
+          </button>
+          <button class="rlayer" type="button" data-rlayer="api">
+            <span class="n">L1</span>
+            <span class="t">后端接口<small>RendererAPI</small></span>
+            <span class="c">约定</span>
+          </button>
+          <button class="rlayer" type="button" data-rlayer="impl">
+            <span class="n">L0</span>
+            <span class="t">平台实现<small>OpenGLRendererAPI</small></span>
+            <span class="c">怎么画</span>
+          </button>
+          <button class="rlayer" type="button" data-rlayer="resource">
+            <span class="n">↳</span>
+            <span class="t">资源分支<small>Shader / Texture / Buffer / VAO / FBO / UBO</small></span>
+            <span class="c">工厂 + Ref</span>
+          </button>
+        </div>
+
+        <aside class="r-detail" id="rDetail" aria-live="polite">
+          <h4>渲染前端：只关心“画什么”</h4>
+          <p><code>Renderer2D</code> 暴露场景级 API：<code>BeginScene(camera)</code>、<code>DrawQuad</code>、<code>DrawCircle</code>、<code>EndScene</code>。它负责攒批、纹理槽、统计，不关心当前是 OpenGL 还是 Vulkan。</p>
+          <div class="r-list">
+            <h5>这一层为什么存在</h5>
+            <ul>
+              <li>游戏/场景代码用一个 <code>DrawQuad</code> 就够，不用拼顶点、绑纹理。</li>
+              <li>批处理策略集中在一处，换排序/分批策略不影响调用方。</li>
+              <li>2D 与未来的 3D 可以是并列前端，共享下面的 RHI。</li>
+            </ul>
+          </div>
+          <div class="counterfactual"><b>如果没有它</b> — 每个画精灵的地方都要自己建缓冲、绑 shader、发 draw call；20,000 个精灵就是 20,000 次提交。</div>
+        </aside>
+      </div>
+
+      <div class="resource-branch">
+        <b>资源创建：</b><span><code>Texture2D::Create(path)</code> 里根据 <code>Renderer::GetAPI()</code> 选择后端实现，返回 <code>Ref&lt;Texture2D&gt;</code>。上层永远只看见抽象类型。</span>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Hazel/src/Hazel/Renderer/Texture.cpp · 工厂模式</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">Ref&lt;Texture2D&gt; Texture2D::Create(const std::string&amp; path) {
+    switch (Renderer::GetAPI()) {
+        case RendererAPI::API::OpenGL:
+            return CreateRef&lt;OpenGLTexture2D&gt;(path);
+        // 未来：Vulkan / Metal / D3D12
+        default:
+            HZ_CORE_ASSERT(false, "Unknown RendererAPI");
+            return nullptr;
+    }
+}</code></pre>
+        <div class="code-note">后端选择只在这里出现一次。场景代码拿到的永远是 Texture2D 接口，不是 OpenGLTexture2D。</div>
+      </div>
+
+      <div class="why">
+        <span class="why-label">为什么是四层，而不是两层</span>
+        <p>
+          两层（前端 + 后端）也能跑，但会把“静态转发”和“后端接口”混在一起：前端要直接持有 <code>RendererAPI*</code>，
+          每次加一个命令都要改前端的头文件。Hazel 拆出 <code>RenderCommand</code> 这个<strong>静态门面</strong>，
+          让前端只写 <code>RenderCommand::DrawIndexed(...)</code>；门面持有 <code>Scope&lt;RendererAPI&gt;</code>，
+          接口层再被平台实现继承。于是“画什么 / 怎么转发 / 什么约定 / 哪家 API”可以分别替换。
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">03.1</span><h3>抽象账单：每一层间接调用换回了什么</h3><span class="hint">ABSTRACTION LEDGER</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>抽象</th><th>多出来的一层</th><th>换回什么</th></tr></thead>
+          <tbody>
+            <tr><td><b>Renderer2D</b></td><td>场景级 API + 批处理状态</td><td>20,000 quad 一至两次 draw call；游戏代码不碰 GL</td></tr>
+            <tr><td><b>RenderCommand</b></td><td>静态转发门面</td><td>前端不 include 后端；命令入口只有一个</td></tr>
+            <tr><td><b>RendererAPI</b></td><td>纯虚接口</td><td>可换 Vulkan/Metal；可做 Null 后端无头测试</td></tr>
+            <tr><td><b>Create() 工厂</b></td><td>一次 switch</td><td>后端选择集中；上层只面对抽象类型</td></tr>
+            <tr><td><b>BufferLayout</b></td><td>纯数据值对象</td><td>数据布局与 GPU 绑定解耦，可序列化 / 反射</td></tr>
+            <tr><td><b>Framebuffer</b></td><td>一次离屏 pass</td><td>视口可缩放停靠、后处理、像素拾取</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="why w-cool">
+        <span class="why-label">最容易做错的一层：BufferLayout</span>
+        <p>
+          Hazel 把 <code>BufferLayout</code> 做成<strong>值对象</strong>：只描述字段、类型、偏移和 stride，不包含任何 GL 调用。
+          真正的属性绑定发生在 <code>OpenGLVertexArray::AddVertexBuffer</code>，按元素类型选择
+          <code>glVertexAttribPointer</code>（float）、<code>glVertexAttribIPointer</code>（int）、多个 location（Mat3/Mat4）。
+        </p>
+        <p>
+          如果把 <code>Bind()</code> 做成 <code>VertexLayout</code> 的虚函数（Bedrock 目前就是这样），数据布局就和 GPU 绑定粘在一起：
+          布局没法脱离后端存在，也没法被序列化或反射。判断标准很简单：<strong>这个类型能不能在不开 GL 上下文时构造？</strong>
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">03.2</span><h3>批处理实验台：两万个精灵怎样变成一次 draw call</h3><span class="hint">BATCH LAB · 可操作</span></div>
+      <div class="prose">
+        <p>
+          拖动滑块或按播放。所有 quad 被写进同一个 80,000 顶点的 CPU 缓冲；纹理索引写进顶点属性，不切换材质；
+          <code>EndScene</code> 时一次性上传、绑定最多 32 个纹理槽、发一次 <code>DrawIndexed</code>。
+          屏幕上只会看到一个 draw call，但顶点数、索引数和纹理会变。
+        </p>
+      </div>
+
+      <div class="lab" id="lab">
+        <div class="lab-head">
+          <div>
+            <div class="dc-readout"><span class="num" id="dcNum">1</span><span class="unit">draw call / 本帧</span></div>
+            <div class="dc-sub">示意实验（数值按 Renderer2D 常量模拟） · 逐个精灵提交需要 <s id="naiveNum">20,000</s> 次 draw call</div>
+          </div>
+          <div class="lab-controls">
+            <div class="btn-row">
+              <button class="btn" type="button" data-count="100">100</button>
+              <button class="btn" type="button" data-count="2000">2,000</button>
+              <button class="btn btn-accent" type="button" data-count="20000">20,000</button>
+            </div>
+            <div class="slider-row">
+              <label for="quadSlider">精灵数</label>
+              <input id="quadSlider" type="range" min="0" max="20000" step="100" value="20000">
+              <output id="quadOut" for="quadSlider">20,000</output>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" id="labPlay">▶ 播放提交过程</button>
+            </div>
+          </div>
+        </div>
+        <div class="lab-body">
+          <div>
+            <div class="buf-head"><span><b>顶点缓冲</b> · 80,000 个 QuadVertex · 每格 ≈ 100 quad</span><span id="bufFill">100%</span></div>
+            <div class="buf-grid" id="bufGrid" aria-hidden="true"></div>
+          </div>
+          <div class="lab-bottom">
+            <div class="slot-block">
+              <h5>纹理槽 · 32 个 sampler2D</h5>
+              <div class="slots" id="slots" aria-hidden="true"></div>
+              <div class="slot-legend">slot 0 固定为 1×1 白纹理；无纹理 quad 也走同一条 shader，不需要第二套管线。</div>
+            </div>
+            <div class="lab-stats">
+              <h5>Renderer2D::Statistics</h5>
+              <div class="stat"><div class="v" id="labQuads">20,000</div><div class="k">QUADS</div></div>
+              <div class="stat"><div class="v" id="labVerts">80,000</div><div class="k">VERTICES</div></div>
+              <div class="stat"><div class="v" id="labIndices">120,000</div><div class="k">INDICES</div></div>
+              <div class="stat"><div class="v" id="labDraws">1</div><div class="k">DRAW CALLS</div></div>
+              <div class="lab-status" id="labStatus">Flush 完成：一次 <b>DrawIndexed(120,000)</b>，纹理槽 9 / 32。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Renderer2D.cpp · 数据结构与写入循环</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">struct Renderer2DData {
+    static const uint32_t MaxQuads        = 20000;
+    static const uint32_t MaxVertices     = MaxQuads * 4;   // 80,000
+    static const uint32_t MaxIndices      = MaxQuads * 6;   // 120,000
+    static const uint32_t MaxTextureSlots = 32;
+
+    Ref&lt;VertexArray&gt;  QuadVertexArray;
+    Ref&lt;VertexBuffer&gt; QuadVertexBuffer;   // 一个巨大的动态 VBO
+    Ref&lt;Shader&gt;       QuadShader;
+    Ref&lt;Texture2D&gt;    WhiteTexture;
+
+    uint32_t    QuadIndexCount = 0;
+    QuadVertex* QuadVertexBufferBase = nullptr;
+    QuadVertex* QuadVertexBufferPtr  = nullptr;   // CPU 写入指针
+
+    std::array&lt;Ref&lt;Texture2D&gt;, MaxTextureSlots&gt; TextureSlots;
+    uint32_t TextureSlotIndex = 1;                // slot 0 = 白纹理
+    Ref&lt;UniformBuffer&gt; CameraUniformBuffer;
+};
+
+void Renderer2D::DrawQuad(const glm::mat4&amp; transform, const glm::vec4&amp; color, int entityID) {
+    if (s_Data.QuadIndexCount &gt;= Renderer2DData::MaxIndices)
+        NextBatch();
+
+    for (size_t i = 0; i &lt; 4; i++) {
+        s_Data.QuadVertexBufferPtr-&gt;Position = transform * s_Data.QuadVertexPositions[i];
+        // Color / TexCoord / TexIndex / TilingFactor / EntityID 一并写入
+        s_Data.QuadVertexBufferPtr++;
+    }
+    s_Data.QuadIndexCount += 6;   // 每个 quad 6 个索引
+    s_Data.Stats.QuadCount++;
+}</code></pre>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Renderer2D.cpp · Flush()</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">void Renderer2D::Flush() {
+    if (s_Data.QuadIndexCount == 0)
+        return;
+
+    uint32_t dataSize =
+        (uint8_t*)s_Data.QuadVertexBufferPtr - (uint8_t*)s_Data.QuadVertexBufferBase;
+    s_Data.QuadVertexBuffer-&gt;SetData(s_Data.QuadVertexBufferBase, dataSize);
+
+    for (uint32_t i = 0; i &lt; s_Data.TextureSlotIndex; i++)
+        s_Data.TextureSlots[i]-&gt;Bind(i);      // 一次绑定最多 32 张
+
+    s_Data.QuadShader-&gt;Bind();
+    RenderCommand::DrawIndexed(s_Data.QuadVertexArray, s_Data.QuadIndexCount);
+    s_Data.Stats.DrawCalls++;                 // 两万个 quad，这里只加 1
+}</code></pre>
+        <div class="code-note">Circle / Line / Text 各自有不同的顶点类型与 Flush，但共用同一套“攒批 → 上传 → 一次 DrawIndexed”的结构。</div>
+      </div>
+
+      <div class="grid2" style="margin-top:1.4rem">
+        <div class="card">
+          <span class="tag tag-hot">大 VBO + CPU 指针</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">不逐精灵创建 / 绑定缓冲；写入连续内存，最后由一次 <code>SetData</code> 上传。CPU 到 GPU 只走一次大拷贝。</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-hot">预生成索引</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">四边形拓扑固定，索引缓冲在 <code>Init</code> 时填好，GPU 反复复用；不占每帧带宽。</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-hot">32 纹理槽 + 白纹理</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">纹理索引写进顶点属性，材质不切换。slot 0 的白纹理让“无纹理”走同一条管线。</p>
+        </div>
+        <div class="card">
+          <span class="tag tag-hot">UBO + flat + EntityID</span>
+          <p style="margin-top:7px;font-size:.86rem;color:var(--ink-2);line-height:1.7">相机矩阵放 UBO，不逐 draw 设 uniform；<code>flat</code> 让整数属性不插值；第二个颜色输出写 EntityID，用于拾取。</p>
+        </div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Renderer2D_Quad.glsl · 为什么能一次画两万个</span><span class="lang">GLSL</span></div>
+        <pre><code data-lang="glsl">layout(location = 3) out flat float v_TexIndex;   // 整数索引不能插值
+layout(location = 4) out flat int   v_EntityID;
+
+layout(binding = 0) uniform sampler2D u_Textures[32];
+
+void main() {
+    vec4 texColor = Input.Color;
+    switch (int(v_TexIndex)) {                    // GLSL 不允许动态索引 sampler 数组
+        case 0:  texColor *= texture(u_Textures[0],  Input.TexCoord); break;
+        case 1:  texColor *= texture(u_Textures[1],  Input.TexCoord); break;
+        // ... 展开到 32 个 case
+    }
+    if (texColor.a == 0.0) discard;
+
+    o_Color    = texColor;
+    o_EntityID = v_EntityID;                      // 第二输出：实体拾取
+}</code></pre>
+        <div class="code-note">这两处看起来“笨”的写法，都是对 GPU 限制的直接回应：整数 varying 要 flat，sampler 数组要常量索引。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">03.3</span><h3>编辑器视口：为什么要多渲染到一张纹理</h3><span class="hint">FRAMEBUFFER → IMGUI</span></div>
+      <div class="prose">
+        <p>
+          游戏运行时可以直接画到默认交换链。编辑器不行：场景只是 ImGui 布局里的一块矩形，还要能缩放、停靠、拾取。
+          Hazel 的做法是把场景渲染到 Framebuffer，再把颜色附件当纹理贴进 <code>ImGui::Image</code>。
+          切换下面两种路径，看差别在哪里。
+        </p>
+      </div>
+
+      <div class="fb-tabs tabs" role="tablist" aria-label="视口渲染路径">
+        <button type="button" role="tab" aria-selected="false" data-fb="direct">直接画到屏幕</button>
+        <button type="button" role="tab" aria-selected="true" data-fb="fbo">画到 Framebuffer</button>
+      </div>
+
+      <div class="figure" style="margin-top:0">
+        <div class="fig-head"><span class="fig-no">FIG. 03.3</span><b>编辑器视口的两条路径</b><span class="right" id="fbFigLabel">FRAMEBUFFER → IMGUI::IMAGE</span></div>
+        <div class="fig-body">
+          <div class="fb-pane" id="fbDirect" hidden>
+            <div class="scroll-x">
+            <svg class="dg wide" viewBox="0 0 900 250" role="img" aria-label="场景直接渲染到默认 framebuffer，再由窗口显示，UI 与场景无法灵活组合">
+              <rect class="box" x="30" y="70" width="160" height="70" rx="3"></rect>
+              <text x="46" y="98" class="t-title">Scene</text>
+              <text x="46" y="116" class="t-small">Renderer2D::BeginScene</text>
+              <rect class="box" x="280" y="70" width="220" height="70" rx="3"></rect>
+              <text x="296" y="98" class="t-title">默认 Framebuffer</text>
+              <text x="296" y="116" class="t-small">窗口大小 · 交换链</text>
+              <rect class="box" x="590" y="70" width="160" height="70" rx="3"></rect>
+              <text x="606" y="98" class="t-title">屏幕</text>
+              <text x="606" y="116" class="t-small">SwapBuffers</text>
+              <rect class="box-soft" x="590" y="170" width="160" height="40" rx="3"></rect>
+              <text x="606" y="194" class="t-small">ImGui 单独画</text>
+              <path class="ln" d="M190 105 H280" marker-end="url(#arr-ink)"></path>
+              <path class="ln" d="M500 105 H590" marker-end="url(#arr-ink)"></path>
+              <path class="ln" d="M670 140 V170" marker-end="url(#arr-ink)"></path>
+              <text x="30" y="205" class="t-small">场景与 UI 只能全屏叠加；视口缩放、停靠、拾取都要另做一套。</text>
+              <defs>
+                <marker id="arr-ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line-2)"></path></marker>
+              </defs>
+            </svg>
+            </div>
+            <div class="fb-notes">
+              <div><h5>优点</h5><ul><li>最少一次 pass，路径最短</li><li>游戏运行时足够</li></ul></div>
+              <div><h5>代价</h5><ul><li>场景区域无法嵌入 ImGui 布局</li><li>缩放 / 停靠 / 多视口要额外处理</li><li>无法对场景纹理做后处理或像素拾取</li></ul></div>
+            </div>
+          </div>
+
+          <div class="fb-pane" id="fbFbo">
+            <div class="scroll-x">
+            <svg class="dg wide" viewBox="0 0 900 260" role="img" aria-label="场景渲染到带颜色、实体 ID、深度附件的 Framebuffer，作为纹理贴进 ImGui 视口；鼠标通过 ReadPixel 拾取实体">
+              <rect class="box" x="20" y="72" width="150" height="74" rx="3"></rect>
+              <text x="36" y="101" class="t-title">Scene</text>
+              <text x="36" y="119" class="t-small">BeginScene · 提交</text>
+
+              <rect class="box-write" x="220" y="42" width="250" height="134" rx="3"></rect>
+              <text x="236" y="66" class="t-title t-write">Framebuffer</text>
+              <rect class="box-soft" x="236" y="78" width="218" height="24" rx="2"></rect>
+              <text x="244" y="94" class="t-small">Attachment 0 · RGBA8 颜色</text>
+              <rect class="box-soft" x="236" y="108" width="218" height="24" rx="2"></rect>
+              <text x="244" y="124" class="t-small">Attachment 1 · RED_INTEGER 实体 ID</text>
+              <rect class="box-soft" x="236" y="138" width="218" height="24" rx="2"></rect>
+              <text x="244" y="154" class="t-small">Attachment 2 · Depth</text>
+
+              <rect class="box-cool" x="530" y="42" width="170" height="64" rx="3"></rect>
+              <text x="546" y="68" class="t-title t-cool">颜色纹理</text>
+              <text x="546" y="86" class="t-small">ImGui::Image(...)</text>
+              <rect class="box" x="750" y="72" width="130" height="74" rx="3"></rect>
+              <text x="766" y="101" class="t-title">屏幕</text>
+              <text x="766" y="119" class="t-small">ImGui 布局</text>
+
+              <path class="ln" d="M170 109 H220" marker-end="url(#arr-write)"></path>
+              <path class="ln-write" d="M470 74 H530" marker-end="url(#arr-write)"></path>
+              <path class="ln" d="M700 74 H750" marker-end="url(#arr-ink2)"></path>
+
+              <path class="ln-event" d="M615 200 V190 H345 V176" marker-end="url(#arr-event)"></path>
+              <text x="360" y="212" class="t-small t-event">ReadPixel(1, mouseX, mouseY) → Entity</text>
+              <rect class="box-event" x="530" y="160" width="170" height="40" rx="2"></rect>
+              <text x="546" y="185" class="t-small t-event">鼠标位置 / 拾取</text>
+
+              <text x="20" y="242" class="t-small">场景先离屏渲染；UI 只负责把纹理摆进布局。拾取不需要 CPU 命中测试。</text>
+              <defs>
+                <marker id="arr-write" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--write)"></path></marker>
+                <marker id="arr-event" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--event)"></path></marker>
+                <marker id="arr-ink2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line-2)"></path></marker>
+              </defs>
+            </svg>
+            </div>
+            <div class="fb-notes">
+              <div><h5>换来什么</h5><ul><li>视口可任意缩放、停靠、多开</li><li>颜色附件可做后处理</li><li>ID 附件支持像素级精确拾取</li><li>场景渲染与 UI 布局彻底解耦</li></ul></div>
+              <div><h5>代价</h5><ul><li>多一次离屏 pass 与一张纹理带宽</li><li>需要管理 Resize 与附件格式</li><li>ImGui 纹理 ID 的生命周期要对齐</li></ul></div>
+            </div>
+          </div>
+        </div>
+        <div class="fig-cap"><b>关键点：</b>同一个 Scene、同一套 Renderer2D，换个渲染目标就从“游戏”变成“编辑器视口”。这就是分层的收益。</div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Hazelnut/src/EditorLayer.cpp · Framebuffer、Image 与拾取</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">FramebufferSpecification spec;
+spec.Attachments = {
+    FramebufferTextureFormat::RGBA8,       // 颜色
+    FramebufferTextureFormat::RED_INTEGER, // 实体 ID
+    FramebufferTextureFormat::Depth
+};
+spec.Width  = 1280;
+spec.Height = 720;
+m_Framebuffer = Framebuffer::Create(spec);
+
+// 场景：先绑定 FBO，再照常走渲染前端
+m_Framebuffer-&gt;Bind();
+m_Framebuffer-&gt;ClearAttachment(1, -1);      // ID 附件清成 -1
+Renderer2D::BeginScene(m_EditorCamera);
+// ... 提交 sprite / circle / text ...
+Renderer2D::EndScene();
+m_Framebuffer-&gt;Unbind();
+
+// UI：把颜色附件当纹理贴进 ImGui
+ImGui::Image(
+    (ImTextureID)(uint64_t)m_Framebuffer-&gt;GetColorAttachmentRendererID(),
+    ImVec2{ (float)width, (float)height },
+    ImVec2{ 0, 1 }, ImVec2{ 1, 0 }
+);
+
+// 鼠标悬停：直接读 ID attachment，不需要射线或 CPU 命中测试
+int pixel = m_Framebuffer-&gt;ReadPixel(1, mouseX, mouseY);
+m_HoveredEntity = pixel == -1
+    ? Entity()
+    : Entity((entt::entity)pixel, m_ActiveScene.get());</code></pre>
+        <div class="code-note">为什么 EntityID 是第二个颜色输出，而不是额外一个 pass：它和颜色在同一次光栅化里写出，拾取零额外场景遍历。</div>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="ecs">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 04</span><span>场景 / ECS as Data Bus</span></div>
+        <h2>ECS 是数据总线，不是数据库</h2>
+        <p class="lede">
+          实体是 ID，组件是纯数据，系统是读写组件的函数。Hazel 用 EnTT 存这些数据，用 <code>Scene</code> 决定每帧按什么顺序跑，
+          再用 <code>Entity</code> 这一层薄封装把 EnTT 关在场景内部。先看清楚一个实体到底由什么组成。
+        </p>
+      </div>
+
+      <div class="figure">
+        <div class="fig-head"><span class="fig-no">FIG. 04.1</span><b>一个 Player 实体：句柄 + 一包纯数据</b><span class="right">ENTITY ANATOMY</span></div>
+        <div class="fig-body">
+          <div class="entity-anatomy">
+            <div class="entity-handle">
+              <span class="tag tag-accent">ENTITY</span>
+              <b>Player</b>
+              <code>entt::entity 0x3f2a</code>
+              <small>UUID 由 IDComponent 持有；句柄本身只是索引 + 版本。</small>
+            </div>
+            <div class="component-stack">
+              <div class="comp-row"><span class="comp-name">IDComponent</span><span class="comp-data">UUID · 稳定标识</span><span class="tag tag-cool">序列化</span></div>
+              <div class="comp-row"><span class="comp-name">TagComponent</span><span class="comp-data">"Player" · 层级面板显示名</span><span class="tag tag-cool">序列化</span></div>
+              <div class="comp-row"><span class="comp-name">TransformComponent</span><span class="comp-data">Translation · Rotation · Scale → mat4</span><span class="tag tag-cool">序列化</span></div>
+              <div class="comp-row"><span class="comp-name">SpriteRendererComponent</span><span class="comp-data">Color · Ref&lt;Texture2D&gt; · TilingFactor</span><span class="tag tag-cool">序列化</span></div>
+              <div class="comp-row"><span class="comp-name">Rigidbody2DComponent</span><span class="comp-data">Type · FixedRotation · void* RuntimeBody</span><span class="tag tag-warn">指针不序列化</span></div>
+              <div class="comp-row"><span class="comp-name">BoxCollider2DComponent</span><span class="comp-data">Offset · Size · Density · void* RuntimeFixture</span><span class="tag tag-warn">指针不序列化</span></div>
+              <div class="comp-row"><span class="comp-name">NativeScriptComponent</span><span class="comp-data">类名 · 实例化函数 · ScriptableEntity*</span><span class="tag tag-event">运行时绑定</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="fig-cap"><b>规律：</b>组件只存数据，不存逻辑；可序列化字段与运行时对象分开。Transform 已经是 3D 结构（位移 / 欧拉角 / 缩放），2D 只是把 z 置零。</div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Components.h · Entity.h</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">struct TransformComponent {
+    glm::vec3 Translation{ 0.0f };
+    glm::vec3 Rotation{ 0.0f };      // 欧拉角，3D-ready
+    glm::vec3 Scale{ 1.0f };
+    glm::mat4 GetTransform() const;  // T * R * S
+};
+
+struct SpriteRendererComponent {
+    glm::vec4 Color{ 1.0f };
+    Ref&lt;Texture2D&gt; Texture;
+    float TilingFactor = 1.0f;
+};
+
+class Entity {
+public:
+    template&lt;typename T, typename... Args&gt;
+    T&amp; AddComponent(Args&amp;&amp;... args) { return m_Scene-&gt;m_Registry.emplace&lt;T&gt;(m_EntityHandle, std::forward&lt;Args&gt;(args)...); }
+
+    template&lt;typename T&gt; T&amp; GetComponent() { return m_Scene-&gt;m_Registry.get&lt;T&gt;(m_EntityHandle); }
+    template&lt;typename T&gt; bool HasComponent() { return m_Scene-&gt;m_Registry.all_of&lt;T&gt;(m_EntityHandle); }
+
+    operator bool() const { return m_EntityHandle != entt::null; }
+private:
+    entt::entity m_EntityHandle{ entt::null };
+    Scene* m_Scene = nullptr;
+};</code></pre>
+        <div class="code-note">游戏 / 编辑器代码不直接写 registry.get&lt;T&gt;(e)；换 ECS 时只改 Entity 与 Scene 两层。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">04.1</span><h3>谁读、谁写：系统契约矩阵</h3><span class="hint">READ / WRITE CONTRACT · 点击一行</span></div>
+      <div class="prose">
+        <p>
+          子系统之间不互相调用，它们只通过组件交换状态。下面这张表是“权限表”：每个系统只能读写自己声明的组件。
+          点一行看它处在帧序的哪个阶段，以及为什么不能越界。
+        </p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="matrix" id="matrix">
+          <thead>
+            <tr><th>系统</th><th>Transform</th><th>Rigidbody / Collider</th><th>Intent</th><th>Sprite / Mesh</th><th>Camera</th><th>Animator / Audio</th><th>阶段</th></tr>
+          </thead>
+          <tbody>
+            <tr data-sys="script">
+              <td>脚本 Scripting</td><td><span class="rw rw">R/W</span></td><td><span class="rw w">W</span></td><td class="none">—</td><td><span class="rw rw">R/W</span></td><td><span class="rw r">R</span></td><td><span class="rw rw">R/W</span></td><td class="stage">逻辑</td>
+            </tr>
+            <tr data-sys="ai">
+              <td>AI</td><td><span class="rw r">R</span></td><td class="none">—</td><td><span class="rw w">W</span></td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="stage">逻辑 · 物理前</td>
+            </tr>
+            <tr data-sys="physics" class="is-active">
+              <td>物理 Physics</td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td><span class="rw r">R</span></td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="stage">固定步长</td>
+            </tr>
+            <tr data-sys="anim">
+              <td>动画 Animation</td><td><span class="rw w">W</span></td><td class="none">—</td><td class="none">—</td><td><span class="rw w">W</span></td><td class="none">—</td><td><span class="rw r">R</span></td><td class="stage">物理后</td>
+            </tr>
+            <tr data-sys="xform">
+              <td>Transform 传播</td><td><span class="rw rw">R/W</span></td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="stage">写 local 之后</td>
+            </tr>
+            <tr data-sys="render">
+              <td>渲染 Renderer</td><td><span class="rw r">R</span></td><td class="none">—</td><td class="none">—</td><td><span class="rw r">R</span></td><td><span class="rw r">R</span></td><td class="none">—</td><td class="stage">渲染</td>
+            </tr>
+            <tr data-sys="audio">
+              <td>音频 Audio</td><td><span class="rw r">R</span></td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td class="none">—</td><td><span class="rw r">R</span></td><td class="stage">渲染前后</td>
+            </tr>
+            <tr data-sys="serial">
+              <td>序列化 Serializer</td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td><span class="rw rw">R/W</span></td><td class="stage">帧外</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="matrix-legend">
+          <span><span class="rw r" style="display:inline-flex;min-width:24px">R</span> 读</span>
+          <span><span class="rw w" style="display:inline-flex;min-width:24px">W</span> 写</span>
+          <span><span class="rw rw" style="display:inline-flex;min-width:28px">R/W</span> 既读又写</span>
+          <span>— 不碰</span>
+          <span style="margin-left:auto">同一列出现两个 W，就说明它们必须靠顺序或延迟队列解决冲突。</span>
+        </div>
+      </div>
+      <div class="matrix-detail" id="matrixDetail">
+        <span class="tag tag-hot">物理 Physics</span><b>固定步长阶段。</b> 读 <code>Rigidbody2D</code>、<code>Collider2D</code> 与 <code>Intent</code>，执行碰撞检测与响应，然后把位置/角度写回 <code>Transform</code>。物理拥有本帧 Transform 的写权；碰撞事件在 Step 后立刻分发。
+      </div>
+      <div class="why">
+        <span class="why-label">为什么“只写声明的组件”这么重要</span>
+        <p>
+          ECS 的性能来自数据布局，但可维护性来自<strong>写入权限的边界</strong>。如果 AI 直接改 <code>Transform</code>，物理又改一次，谁赢取决于代码顺序；
+          如果渲染器顺手写 <code>Transform</code>，帧与帧之间会出现不可复现的漂移。
+          完整引擎会把每个系统的读写集声明出来，调度器据此排依赖、并行化；Hazel 公开版没有 System 抽象，顺序是手写在 <code>Scene</code> 里的。
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">04.2</span><h3>同一个场景，三种更新模式</h3><span class="hint">EDITOR / SIMULATION / RUNTIME</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>模式</th><th>脚本</th><th>物理</th><th>渲染</th><th>相机</th><th>用途</th></tr></thead>
+          <tbody>
+            <tr><td><b>Editor</b><br><span class="td-mono">OnUpdateEditor</span></td><td>不跑</td><td>不跑</td><td>跑</td><td>EditorCamera</td><td>摆场景、调组件、Gizmo</td></tr>
+            <tr><td><b>Simulation</b><br><span class="td-mono">OnUpdateSimulation</span></td><td>不跑</td><td>跑</td><td>跑</td><td>EditorCamera</td><td>预览物理，不触发玩法</td></tr>
+            <tr><td><b>Runtime</b><br><span class="td-mono">OnUpdateRuntime</span></td><td>跑</td><td>跑</td><td>跑</td><td>主 CameraComponent</td><td>实际游戏</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="prose">
+        <p>
+          这不是三个场景类，而是同一个 <code>Scene</code> 的三个入口。编辑器按 Play 时会 <code>Scene::Copy</code> 一份副本运行，
+          停止后丢弃副本，原场景不被污染。这个设计让“编辑态”和“运行态”共享组件与序列化，却不会共享副作用。
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">04.3</span><h3>序列化数据 vs 运行时对象：void* 的那条缝</h3><span class="hint">THIRD-PARTY ISOLATION</span></div>
+      <div class="figure">
+        <div class="fig-head"><span class="fig-no">FIG. 04.3</span><b>Box2D 指针如何被挡在序列化之外</b><span class="right">RUNTIME POINTER</span></div>
+        <div class="fig-body">
+          <div class="scroll-x">
+          <svg class="dg wide" viewBox="0 0 860 250" role="img" aria-label="可序列化的刚体组件通过 void 指针连接运行时的 Box2D 对象，序列化器只写组件字段">
+            <rect class="box-accent" x="20" y="42" width="320" height="150" rx="3"></rect>
+            <text x="38" y="68" class="t-title t-accent">Rigidbody2DComponent</text>
+            <text x="38" y="92" class="t-small">BodyType Type</text>
+            <text x="38" y="110" class="t-small">bool FixedRotation</text>
+            <text x="38" y="132" class="t-small t-write">void* RuntimeBody  ← 运行时才非空</text>
+            <text x="38" y="156" class="t-small">SceneSerializer 只写上面的值字段</text>
+            <text x="38" y="176" class="t-small">不写指针，不读 Box2D 类型</text>
+
+            <rect class="box-cool" x="540" y="42" width="300" height="150" rx="3"></rect>
+            <text x="558" y="68" class="t-title t-cool">Box2D World（运行时）</text>
+            <text x="558" y="92" class="t-small">b2Body* 位置 / 角度 / 速度</text>
+            <text x="558" y="110" class="t-small">b2Fixture* 形状 / 摩擦 / 弹性</text>
+            <text x="558" y="132" class="t-small">Scene::OnRuntimeStart 创建</text>
+            <text x="558" y="154" class="t-small">Scene::OnRuntimeStop 销毁</text>
+
+            <path class="ln-write" d="M340 127 H540" marker-end="url(#arr-wr)"></path>
+            <text x="386" y="119" class="t-small t-write">reinterpret_cast 存回 void*</text>
+            <path class="ln" d="M540 152 H340" marker-end="url(#arr-ink3)"></path>
+            <text x="386" y="168" class="t-small">每帧把 position / angle 写回 Transform</text>
+
+            <text x="20" y="222" class="t-small">组件头文件不出现 b2Body / b2Fixture；换 Jolt 只改 Scene 的适配代码。编辑器没有物理世界时也能正常编辑与序列化。</text>
+            <defs>
+              <marker id="arr-wr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--write)"></path></marker>
+              <marker id="arr-ink3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line-2)"></path></marker>
+            </defs>
+          </svg>
+          </div>
+        </div>
+        <div class="fig-cap"><b>范式：</b>第三方库只在 Scene 的运行时适配层出现。组件的序列化字段保持纯数据，可以跨平台、跨物理后端、跨编辑器/运行时。</div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Components.h + Scene.cpp · 物理集成范式</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">struct Rigidbody2DComponent {
+    enum class BodyType { Static = 0, Dynamic, Kinematic };
+    BodyType Type = BodyType::Static;
+    bool FixedRotation = false;
+    void* RuntimeBody = nullptr;      // b2Body*，不序列化
+};
+
+// OnRuntimeStart：按组件创建运行时对象
+b2BodyDef bodyDef;
+bodyDef.type = Utils::Rigidbody2DTypeToBox2DBody(rb2d.Type);
+bodyDef.position.Set(transform.Translation.x, transform.Translation.y);
+bodyDef.angle = transform.Rotation.z;
+rb2d.RuntimeBody = m_PhysicsWorld-&gt;CreateBody(&amp;bodyDef);
+
+// OnUpdateRuntime：物理属于写者，把结果写回组件
+b2Body* body = (b2Body*)rb2d.RuntimeBody;
+transform.Translation.x = body-&gt;GetPosition().x;
+transform.Translation.y = body-&gt;GetPosition().y;
+transform.Rotation.z    = body-&gt;GetAngle();</code></pre>
+        <div class="code-note">同样的模式可以直接套 Jolt：组件里放 void* 或句柄，Scene 负责创建 / 同步 / 销毁，序列化器只认值字段。</div>
+      </div>
+
+      <div class="why w-hot">
+        <span class="why-label">Hazel 公开版的局限</span>
+        <p>
+          没有父子层级 / 场景图，没有 System 抽象，没有资产句柄（组件直接存 <code>Ref&lt;Texture2D&gt;</code>，序列化存路径），
+          没有组件反射注册表（序列化与 Inspector 都是手写），没有多线程调度。
+          这些不是“Hazel 做错了”，而是它只承诺 2D 教学闭环。Bedrock 要在 3D 阶段把这些长出来，顺序见第 06 节。
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="talk">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 05</span><span>协作 / Communication</span></div>
+        <h2>组件说话，事件通知，接口干活</h2>
+        <p class="lede">
+          一台引擎最容易烂掉的地方，不是单个类写得差，而是系统之间开始互相调用：AI 直接画线，物理顺手改 UI，渲染器回写 Transform。
+          Hazel 的答案是把协作压缩成四种渠道，并按频率和耦合度分工。
+        </p>
+      </div>
+
+      <div class="why">
+        <span class="why-label">一句话心智模型</span>
+        <p>
+          <strong>组件数据是集成总线，系统是读写组件的函数，帧循环是调度器，事件是低频通知，接口是外部能力，渲染器只是最终消费者。</strong>
+          把这句话记住，后面所有“该不该直接调用”的问题都能自己回答。
+        </p>
+      </div>
+
+      <div class="mech-grid">
+        <div class="mech">
+          <div class="mech-top"><span class="tag tag-hot">01</span><span class="mech-meta">高频 · 低耦合</span></div>
+          <h4>组件数据 / 共享内存</h4>
+          <p>同帧、批量、需要确定顺序的状态交换。物理写 <code>Transform</code>，渲染读 <code>Transform + Sprite</code>，动画写骨骼或精灵帧。谁写、谁读由契约决定。</p>
+          <div class="mech-ex"><code>Transform</code> 是系统之间最忙的共享变量，也是最需要写入权限的地方。</div>
+        </div>
+        <div class="mech">
+          <div class="mech-top"><span class="tag tag-event">02</span><span class="mech-meta">低频 · 低耦合</span></div>
+          <h4>事件 / 消息</h4>
+          <p>离散发生的事实：碰撞进入/离开、触发器、按钮点击、窗口关闭。事件说“发生了什么”，组件说“现在是什么”。</p>
+          <div class="mech-ex"><code>CollisionEnterEvent</code> → 脚本扣血；物理不需要知道谁在听。</div>
+        </div>
+        <div class="mech">
+          <div class="mech-top"><span class="tag tag-cool">03</span><span class="mech-meta">按需 · 中耦合</span></div>
+          <h4>服务接口</h4>
+          <p>可替换的外部能力：<code>IPhysicsWorld::Raycast</code>、<code>IAudio::Play</code>、<code>IAssetManager::Load</code>。系统依赖窄接口，不依赖 Box2D / miniaudio / 文件系统。</p>
+          <div class="mech-ex">查询与模拟分开：角色控制器可以只做 Raycast，不拥有一个物理世界。</div>
+        </div>
+        <div class="mech">
+          <div class="mech-top"><span class="tag tag-accent">04</span><span class="mech-meta">按需 · 中耦合</span></div>
+          <h4>脚本 / 反射桥</h4>
+          <p>跨语言、编辑器、存档：脚本通过 Entity API 改组件，Inspector 通过组件注册表画字段，序列化器通过同一份元数据读写。</p>
+          <div class="mech-ex">Hazel 用 Mono + 手写序列化；3D 阶段应升级为组件反射注册表 + AssetHandle。</div>
+        </div>
+      </div>
+
+      <div class="subhead"><span class="idx">05.1</span><h3>所有系统共享的一条总线</h3><span class="hint">WRITERS → REGISTRY → READERS</span></div>
+      <div class="figure">
+        <div class="fig-head"><span class="fig-no">FIG. 05.1</span><b>系统之间不直接说话，只经过 ECS</b><span class="right">DATA BUS</span></div>
+        <div class="fig-body">
+          <div class="scroll-x bus-figure">
+          <svg class="dg wide" viewBox="0 0 900 420" role="img" aria-label="脚本、AI、物理、动画写入 ECS 组件；渲染、音频、序列化从 ECS 读取组件，系统之间没有直接连线">
+            <text x="20" y="18" class="t-small" letter-spacing="1.2">写者 / WRITERS</text>
+            <rect class="box" x="20" y="38" width="190" height="54" rx="3"></rect>
+            <text x="34" y="60" class="t-strong">Scripting</text>
+            <text x="34" y="78" class="t-small">写玩法组件 / 意图设置</text>
+
+            <rect class="box" x="20" y="112" width="190" height="54" rx="3"></rect>
+            <text x="34" y="134" class="t-strong">AI</text>
+            <text x="34" y="152" class="t-small">只写 Intent</text>
+
+            <rect class="box" x="20" y="186" width="190" height="54" rx="3"></rect>
+            <text x="34" y="208" class="t-strong">Physics</text>
+            <text x="34" y="226" class="t-small">读意图，写 Transform</text>
+
+            <rect class="box" x="20" y="260" width="190" height="54" rx="3"></rect>
+            <text x="34" y="282" class="t-strong">Animation</text>
+            <text x="34" y="300" class="t-small">写骨骼 / 精灵帧</text>
+
+            <rect class="box-write" x="310" y="34" width="290" height="334" rx="3"></rect>
+            <text x="328" y="58" class="t-title t-write">ECS Registry</text>
+            <text x="328" y="76" class="t-small">唯一共享的可变状态</text>
+            <rect class="box-soft" x="328" y="92" width="254" height="26" rx="2"></rect>
+            <text x="338" y="109" class="t-small">Transform</text>
+            <rect class="box-soft" x="328" y="126" width="254" height="26" rx="2"></rect>
+            <text x="338" y="143" class="t-small">Intent</text>
+            <rect class="box-soft" x="328" y="160" width="254" height="26" rx="2"></rect>
+            <text x="338" y="177" class="t-small">Rigidbody / Collider</text>
+            <rect class="box-soft" x="328" y="194" width="254" height="26" rx="2"></rect>
+            <text x="338" y="211" class="t-small">Sprite / Mesh / Material</text>
+            <rect class="box-soft" x="328" y="228" width="254" height="26" rx="2"></rect>
+            <text x="338" y="245" class="t-small">Camera</text>
+            <rect class="box-soft" x="328" y="262" width="254" height="26" rx="2"></rect>
+            <text x="338" y="279" class="t-small">Animator / AudioSource</text>
+            <rect class="box-soft" x="328" y="296" width="254" height="26" rx="2"></rect>
+            <text x="338" y="313" class="t-small">Tag / UUID / 脚本字段</text>
+
+            <text x="700" y="18" class="t-small" letter-spacing="1.2">读者 / READERS</text>
+            <rect class="box-cool" x="700" y="38" width="180" height="60" rx="3"></rect>
+            <text x="714" y="62" class="t-strong">Renderer</text>
+            <text x="714" y="80" class="t-small">只读 · 输出 GPU 命令</text>
+
+            <rect class="box" x="700" y="150" width="180" height="54" rx="3"></rect>
+            <text x="714" y="172" class="t-strong">Audio</text>
+            <text x="714" y="190" class="t-small">读位置 + AudioSource</text>
+
+            <rect class="box" x="700" y="262" width="180" height="54" rx="3" stroke-dasharray="4 4"></rect>
+            <text x="714" y="284" class="t-strong">Serializer</text>
+            <text x="714" y="302" class="t-small">帧外 · 读写全部组件</text>
+
+            <path class="ln-write" d="M210 65 H310" marker-end="url(#arr-b1)"></path>
+            <text x="226" y="56" class="t-small t-write">写</text>
+            <path class="ln-write" d="M210 139 H310" marker-end="url(#arr-b1)"></path>
+            <text x="226" y="130" class="t-small t-write">写 Intent</text>
+            <path class="ln-write" d="M210 213 H310" marker-end="url(#arr-b1)"></path>
+            <text x="226" y="204" class="t-small t-write">写 Transform</text>
+            <path class="ln-write" d="M210 287 H310" marker-end="url(#arr-b1)"></path>
+            <text x="226" y="278" class="t-small t-write">写骨骼 / 帧</text>
+
+            <path class="ln" d="M600 70 H700" marker-end="url(#arr-b2)"></path>
+            <text x="616" y="61" class="t-small t-read">读</text>
+            <path class="ln" d="M600 177 H700" marker-end="url(#arr-b2)"></path>
+            <text x="616" y="168" class="t-small t-read">读</text>
+            <path class="ln-event" d="M600 289 H700" marker-end="url(#arr-b3)"></path>
+            <text x="616" y="280" class="t-small t-event">帧外</text>
+
+            <text x="20" y="360" class="t-small">没有一条线从写者直接连到读者。系统只依赖组件类型，不依赖彼此。</text>
+            <text x="20" y="378" class="t-small">冲突靠两件事解决：写入权限声明 + 固定执行顺序。结构变更延迟到帧尾。</text>
+            <text x="20" y="400" class="t-small">Hazel 公开版没有显式依赖图；顺序手写在 Scene::OnUpdateRuntime 里。</text>
+            <defs>
+              <marker id="arr-b1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--write)"></path></marker>
+              <marker id="arr-b2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line-2)"></path></marker>
+              <marker id="arr-b3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--event)"></path></marker>
+            </defs>
+          </svg>
+          </div>
+        </div>
+        <div class="fig-cap"><b>读法：</b>橙色是写，灰色是读，紫色虚线是帧外的序列化。系统之间唯一的“接口”是组件类型与执行顺序。</div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Hazel/src/Hazel/Scene/Scene.cpp · 一次真实流动</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">void Scene::OnUpdateRuntime(Timestep ts) {
+    // ① 脚本：先决定。脚本通过 Entity API 读写组件
+    {
+        auto view = m_Registry.view&lt;NativeScriptComponent&gt;();
+        for (auto entity : view) {
+            auto&amp; nsc = view.get&lt;NativeScriptComponent&gt;(entity);
+            if (!nsc.Instance) {
+                nsc.Instance = nsc.InstantiateScript();
+                nsc.Instance-&gt;m_Entity = Entity{ entity, this };
+                nsc.Instance-&gt;OnCreate();
+            }
+            nsc.Instance-&gt;OnUpdate(ts);
+        }
+    }
+
+    // ② 物理：后执行。读刚体/碰撞体，写 Transform
+    m_PhysicsWorld-&gt;Step(ts, 6, 2);
+    auto rbView = m_Registry.view&lt;Rigidbody2DComponent&gt;();
+    for (auto e : rbView) {
+        auto&amp; transform = m_Registry.get&lt;TransformComponent&gt;(e);
+        auto&amp; rb2d = rbView.get&lt;Rigidbody2DComponent&gt;(e);
+        b2Body* body = (b2Body*)rb2d.RuntimeBody;
+        transform.Translation.x = body-&gt;GetPosition().x;
+        transform.Translation.y = body-&gt;GetPosition().y;
+        transform.Rotation.z    = body-&gt;GetAngle();
+    }
+
+    // ③ 渲染：只读。找主相机，攒批，一次提交
+    Camera* mainCamera = nullptr;
+    glm::mat4 cameraTransform;
+    // ... 遍历 CameraComponent 找 Primary ...
+
+    Renderer2D::BeginScene(*mainCamera, cameraTransform);
+    auto group = m_Registry.group&lt;TransformComponent&gt;(entt::get&lt;SpriteRendererComponent&gt;);
+    for (auto entity : group) {
+        auto [transform, sprite] = group.get&lt;TransformComponent, SpriteRendererComponent&gt;(entity);
+        Renderer2D::DrawQuad(transform.GetTransform(), sprite.Color);
+    }
+    Renderer2D::EndScene();
+}</code></pre>
+        <div class="code-note">这段代码就是 Hazel 的“系统调度器”：脚本 → 物理 → 渲染。完整引擎会把它拆成独立系统，并由读写集生成依赖顺序。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">05.2</span><h3>事件走另一条更窄的路</h3><span class="hint">EVENT FLOW</span></div>
+      <div class="prose">
+        <p>
+          事件不进入组件，也不广播给所有人。它从平台回调进入 <code>Application</code>，先处理窗口事件，
+          再<strong>反向</strong>遍历 LayerStack：最后压入的 Overlay（ImGui）最先收到，必要时可以吞掉输入。
+          这条路径只承担“边沿”和“低频事实”；持续状态仍然用轮询。
+        </p>
+      </div>
+      <div class="figure">
+        <div class="fig-head"><span class="fig-no">FIG. 05.2</span><b>从 GLFW 回调到游戏层：事件只走一条栈</b><span class="right">EVENT PATH</span></div>
+        <div class="fig-body">
+          <div class="scroll-x">
+          <svg class="dg wide" viewBox="0 0 900 260" role="img" aria-label="GLFW 回调构造事件，Application 处理窗口事件，再反向遍历层栈，ImGui 层先收到并可阻断">
+            <rect class="box" x="20" y="80" width="150" height="62" rx="3"></rect>
+            <text x="34" y="105" class="t-strong">GLFW callback</text>
+            <text x="34" y="123" class="t-small">键 / 鼠标 / 窗口</text>
+
+            <rect class="box" x="220" y="80" width="160" height="62" rx="3"></rect>
+            <text x="234" y="105" class="t-strong">Event 对象</text>
+            <text x="234" y="123" class="t-small">类型 + 类别 + Handled</text>
+
+            <rect class="box-accent" x="430" y="80" width="170" height="62" rx="3"></rect>
+            <text x="444" y="105" class="t-strong t-accent">Application::OnEvent</text>
+            <text x="444" y="123" class="t-small">窗口关闭 / Resize</text>
+
+            <rect class="box" x="650" y="30" width="220" height="48" rx="3"></rect>
+            <text x="664" y="59" class="t-strong">ImGuiLayer::OnEvent</text>
+            <rect class="box" x="650" y="90" width="220" height="48" rx="3"></rect>
+            <text x="664" y="119" class="t-strong">EditorLayer / GameLayer</text>
+            <rect class="box" x="650" y="150" width="220" height="44" rx="3" stroke-dasharray="4 4"></rect>
+            <text x="664" y="177" class="t-small">if (e.Handled) break;</text>
+
+            <path class="ln" d="M170 111 H220" marker-end="url(#arr-e1)"></path>
+            <path class="ln" d="M380 111 H430" marker-end="url(#arr-e1)"></path>
+            <path class="ln-accent" d="M600 111 H650" marker-end="url(#arr-e2)"></path>
+            <text x="608" y="102" class="t-small t-accent">反向遍历</text>
+            <path class="ln" d="M760 78 V90" marker-end="url(#arr-e1)"></path>
+            <path class="ln" d="M760 138 V150" marker-end="url(#arr-e1)"></path>
+
+            <text x="20" y="215" class="t-small">事件管“边沿”：按下 / 抬起、滚动、窗口变化。Input 轮询管“持续”：当前是否按住。</text>
+            <text x="20" y="235" class="t-small">ImGuiLayer::BlockEvents(true) 让 UI 优先吞输入；编辑器视口 hover 时调用 BlockEvents(!viewportHovered)。</text>
+            <defs>
+              <marker id="arr-e1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--line-2)"></path></marker>
+              <marker id="arr-e2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 Z" fill="var(--accent)"></path></marker>
+            </defs>
+          </svg>
+          </div>
+        </div>
+        <div class="fig-cap"><b>关键：</b>Overlay 最后压入，所以最先收到事件。UI 可以决定是否把这次点击继续传给游戏层。</div>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="file">Application.cpp · 事件派发与层栈</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">void Application::OnEvent(Event&amp; e) {
+    EventDispatcher dispatcher(e);
+    dispatcher.Dispatch&lt;WindowCloseEvent&gt;(BIND_EVENT_FN(OnWindowClose));
+    dispatcher.Dispatch&lt;WindowResizeEvent&gt;(BIND_EVENT_FN(OnWindowResize));
+
+    for (auto it = m_LayerStack.rbegin(); it != m_LayerStack.rend(); ++it) {
+        (*it)-&gt;OnEvent(e);
+        if (e.Handled)
+            break;                              // UI 已经吞掉，游戏层不再处理
+    }
+}
+
+// 轮询：管持续状态，不产生事件
+bool Input::IsKeyPressed(KeyCode key) {
+    return s_Instance-&gt;IsKeyPressedImpl(key);
+}</code></pre>
+        <div class="code-note">事件是阻塞式同步派发；没有事件总线、没有线程跨界。唯一的跨线程通道是主线程任务队列。</div>
+      </div>
+
+      <div class="subhead"><span class="idx">05.3</span><h3>该做与不该做</h3><span class="hint">COUPLING RULES</span></div>
+      <div class="rules">
+        <div class="do">
+          <h4>该做</h4>
+          <ul>
+            <li>每个子系统只读写自己声明的组件。</li>
+            <li>用事件通知“发生了什么”，用组件表达“现在是什么”。</li>
+            <li>用接口隔离第三方库：Box2D、Jolt、Mono、miniaudio。</li>
+            <li>系统执行顺序集中定义在 Scene / World 调度器里。</li>
+            <li>结构变更（增删实体/组件）延迟到帧尾的命令缓冲。</li>
+            <li>序列化、Inspector 走组件注册表，而不是散落 switch。</li>
+          </ul>
+        </div>
+        <div class="dont">
+          <h4>不该做</h4>
+          <ul>
+            <li>AI 直接调 <code>Renderer2D::DrawQuad</code>（应写组件或 debug draw）。</li>
+            <li>物理直接改 Sprite / UI（只写 Transform / Velocity）。</li>
+            <li>Renderer 修改 Transform 或任何组件（只读）。</li>
+            <li>脚本直接持有 Box2D / Jolt 指针（通过 Entity API 或查询接口）。</li>
+            <li>组件里存第三方库类型（用 <code>void*</code> 或句柄隔离）。</li>
+            <li>在 <code>registry.view</code> 遍历中创建 / 销毁实体。</li>
+            <li>让编辑器逻辑进入引擎核心。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="why w-event">
+        <span class="why-label">为什么事件不能替代组件</span>
+        <p>
+          事件是过去时，组件是现在时。物理 Step 内部发生了 500 次碰撞，脚本关心的可能只是“我现在是否站在地上”——
+          把每次接触都变成事件广播，会让订阅者被迫重建状态。反过来，把所有变化都塞进组件，帧内又缺少“刚刚发生”的时序。
+          正确的分工是：<strong>状态放组件，边沿发事件</strong>。
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="build">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 06</span><span>搭建 / From 2D to Complete Engine</span></div>
+        <h2>先闭环，再长子系统</h2>
+        <p class="lede">
+          Hazel 公开版是一台完整的 2D 引擎，但不是一台完整的引擎。动画、AI、音频、网络、3D、资产、多线程都没有。
+          把它们长出来靠的不是同时开工，而是按依赖顺序，每个阶段都有一个能跑、能验收的闭环。
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">06.1</span><h3>能力地图：哪些是 Hazel 教的，哪些要自己补</h3><span class="hint">CAPABILITY MAP</span></div>
+      <div class="cap-grid">
+        <div class="cap"><div class="cap-top"><h4>2D 批处理</h4><span class="tag tag-ok">有</span></div><p>Renderer2D · 20k quads · 32 纹理槽</p></div>
+        <div class="cap"><div class="cap-top"><h4>ECS</h4><span class="tag tag-ok">有</span></div><p>EnTT + Scene / Entity 薄封装</p></div>
+        <div class="cap"><div class="cap-top"><h4>场景序列化</h4><span class="tag tag-ok">有</span></div><p>YAML + UUID + 组件逐项读写</p></div>
+        <div class="cap"><div class="cap-top"><h4>编辑器闭环</h4><span class="tag tag-ok">有</span></div><p>Hierarchy / Inspector / Viewport / Gizmo</p></div>
+        <div class="cap"><div class="cap-top"><h4>2D 物理</h4><span class="tag tag-ok">有</span></div><p>Box2D 刚体 + 碰撞体同步</p></div>
+        <div class="cap"><div class="cap-top"><h4>C# 脚本</h4><span class="tag tag-ok">有</span></div><p>Mono + ScriptGlue + 字段序列化</p></div>
+        <div class="cap"><div class="cap-top"><h4>MSDF 文本</h4><span class="tag tag-ok">有</span></div><p>字体图集 + 文本顶点批次</p></div>
+        <div class="cap mid"><div class="cap-top"><h4>跨平台</h4><span class="tag tag-warn">部分</span></div><p>公开版 Win32 / GL 4.5；macOS 4.1 需适配</p></div>
+        <div class="cap no"><div class="cap-top"><h4>3D 渲染</h4><span class="tag tag-muted">无</span></div><p>要补网格、材质、管线、阴影、光照</p></div>
+        <div class="cap no"><div class="cap-top"><h4>动画</h4><span class="tag tag-muted">无</span></div><p>精灵帧 → 骨骼 / 蒙皮 / 根运动</p></div>
+        <div class="cap no"><div class="cap-top"><h4>玩法 AI</h4><span class="tag tag-muted">无</span></div><p>行为树 / FSM + NavMesh 寻路</p></div>
+        <div class="cap no"><div class="cap-top"><h4>音频</h4><span class="tag tag-muted">无</span></div><p>miniaudio / FMOD + AudioSource</p></div>
+        <div class="cap no"><div class="cap-top"><h4>资产系统</h4><span class="tag tag-muted">无</span></div><p>AssetHandle + 导入器 + 异步加载</p></div>
+        <div class="cap no"><div class="cap-top"><h4>网络</h4><span class="tag tag-muted">无</span></div><p>传输 / 会话 / 快照复制</p></div>
+        <div class="cap no"><div class="cap-top"><h4>多线程</h4><span class="tag tag-muted">无</span></div><p>Job System / 渲染线程 / 异步 IO</p></div>
+        <div class="cap no"><div class="cap-top"><h4>3D 物理</h4><span class="tag tag-muted">无</span></div><p>Jolt + 固定步长 + 插值</p></div>
+      </div>
+      <div class="cap-legend">
+        <span><span class="tag tag-ok">有</span> 公开版有真实代码</span>
+        <span><span class="tag tag-warn">部分</span> 能力在，但未产品化</span>
+        <span><span class="tag tag-muted">无</span> 需按通用蓝图补</span>
+      </div>
+
+      <div class="subhead"><span class="idx">06.2</span><h3>七段路线：每段都能跑、能验收</h3><span class="hint">BUILD ORDER · PHASE 0–6</span></div>
+      <div class="phases">
+        <article class="phase is-key">
+          <div class="pnum">00<small>FOUNDATION</small></div>
+          <div>
+            <div class="phase-head"><h4>地基：把抽象边界闭合</h4><span class="tag tag-hot">先修 UB</span></div>
+            <p>目标不是画更多东西，而是让所有权、时间、输入、层栈都可靠。这一阶段不做功能扩张。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>虚析构、<code>Ref</code> / <code>Scope</code>、禁止裸 owning pointer</li><li><code>Timestep</code>、<code>Input</code> 轮询、Overlay / 事件阻断</li><li>公共头 / 私有头边界收口</li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>WASD 移动矩形，resize 正常</li><li>ImGui 不吞游戏按键</li><li>无 ASan / UBSan 报错</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase">
+          <div class="pnum">01<small>RHI</small></div>
+          <div>
+            <div class="phase-head"><h4>RHI：把资源和相机补齐</h4></div>
+            <p>先有纹理、离屏目标、UBO 和可自由操作的编辑器相机，后面的 2D 与编辑器才有素材。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li><code>Texture2D</code>、<code>Framebuffer</code>、<code>UniformBuffer</code></li><li>Shader setter、<code>EditorCamera</code>、<code>BufferLayout</code> 值对象</li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>贴图矩形 + 相机自由 pan / orbit / zoom</li><li>无 GL 类型泄漏到场景层</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase is-key">
+          <div class="pnum">02<small>BATCH</small></div>
+          <div>
+            <div class="phase-head"><h4>Renderer2D：性能分水岭</h4><span class="tag tag-hot">核心</span></div>
+            <p>两万 quad、32 纹理槽、circle / line / text。目标不是“能画”，而是“一次 draw call 画完”。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>大 VBO + 预生成索引 + 白纹理 slot 0</li><li><code>Statistics</code>：quad / draw call 可观测</li><li>相机 UBO、<code>flat</code> 纹理索引、EntityID 输出</li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>复刻 Hazel demo</li><li>20,000 quad 压到 1–2 draw call</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase">
+          <div class="pnum">03<small>SCENE</small></div>
+          <div>
+            <div class="phase-head"><h4>Scene / ECS：场景闭环</h4></div>
+            <p>实体、组件、三种更新模式、UUID、序列化。Play 时必须跑副本，不能污染编辑中的场景。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>EnTT + <code>Entity</code> 封装 + 组件定义</li><li>Editor / Simulation / Runtime 三入口</li><li>YAML / JSON + UUID + <code>Scene::Copy</code></li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>摆场景 → 存盘 → 重新加载一致</li><li>Play 停止后原场景不变</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase is-key">
+          <div class="pnum">04<small>EDITOR</small></div>
+          <div>
+            <div class="phase-head"><h4>编辑器：第一条垂直闭环</h4><span class="tag tag-accent">VERTICAL SLICE</span></div>
+            <p>Framebuffer 视口 + Hierarchy + Inspector + Content Browser + Gizmo + 拾取 + Play/Simulate。做到这里，引擎才开始“能用”。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>场景渲染到 FBO → <code>ImGui::Image</code></li><li>ID attachment 像素拾取</li><li>ImGuizmo + <code>Math::DecomposeTransform</code></li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>摆一个场景 → 保存 → runtime 能跑</li><li>视口缩放 / 停靠正常，拾取准确</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase">
+          <div class="pnum">05<small>2D COMPLETE</small></div>
+          <div>
+            <div class="phase-head"><h4>2D 完整：物理、文本、音频、资产</h4></div>
+            <p>把“2D 引擎”补成能做小游戏的程度。资产系统要在内容爆炸前出现，否则组件里会塞满裸资源引用。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>Box2D 集成 + 碰撞事件队列</li><li>MSDF 文本、miniaudio、<code>AssetManager</code></li><li><code>AssetHandle</code> 替代组件里的裸 <code>Ref&lt;Texture&gt;</code></li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>一个可玩的小 2D Demo</li><li>资产热重载不重启引擎</li></ul></div>
+            </div>
+          </div>
+        </article>
+
+        <article class="phase">
+          <div class="pnum">06<small>3D</small></div>
+          <div>
+            <div class="phase-head"><h4>3D：并列前端，共享底层</h4><span class="tag tag-warn">长期</span></div>
+            <p>不要把 Renderer2D 泛化成万能渲染器。Renderer3D 是并列前端，共享 RHI、资源、Scene、相机；2D 批处理和 3D 材质/阴影是不同问题。</p>
+            <div class="phase-cols">
+              <div><h5>关键交付</h5><ul><li>场景图 / 父子层级 + 世界变换</li><li>glTF + Mesh / Material / Texture 资产</li><li>前向 PBR、方向光/点光、Shadow Map、IBL</li><li>后处理、MSAA、视锥剔除、instancing</li><li>Jolt、骨骼动画、粒子</li></ul></div>
+              <div class="ok"><h5>验收</h5><ul><li>3D 场景编辑器</li><li>一个可玩的 3D Demo</li><li>GPU / CPU profiler 数据可读</li></ul></div>
+            </div>
+            <div class="phase-note"><b>推荐顺序：</b> 层级 → glTF 资产 → 前向 PBR → 光照/阴影/IBL → 后处理/MSAA → 剔除/instancing/排序 → Jolt/动画/粒子 → RenderGraph/多线程 → Vulkan/Metal。</div>
+          </div>
+        </article>
+      </div>
+
+      <div class="subhead"><span class="idx">06.3</span><h3>3D 不是放大 2D：换的是问题</h3><span class="hint">WHAT CHANGES IN 3D</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>能力</th><th>2D 现状</th><th>3D 需要</th></tr></thead>
+          <tbody>
+            <tr><td><b>管线状态</b></td><td>全局 blend / depth</td><td><code>PipelineSpecification</code>：depth test/write、blend、cull、topology、MSAA</td></tr>
+            <tr><td><b>材质</b></td><td>单一 quad shader</td><td>Material = shader + 参数 + 纹理 + render state</td></tr>
+            <tr><td><b>网格</b></td><td>固定 4 顶点 quad</td><td>任意 Mesh：顶点/索引/子网格/蒙皮</td></tr>
+            <tr><td><b>渲染顺序</b></td><td>按提交顺序</td><td>不透明按材质/管线排序；透明按深度排序</td></tr>
+            <tr><td><b>阴影 / 光照</b></td><td>无</td><td>Shadow pass / cascades；方向光/点光/聚光 + PBR + IBL</td></tr>
+            <tr><td><b>后处理</b></td><td>无</td><td>HDR、tonemap、bloom、SSAO、MSAA</td></tr>
+            <tr><td><b>剔除 / 实例化</b></td><td>无</td><td>视锥剔除、instancing、后期 GPU-driven</td></tr>
+            <tr><td><b>后端</b></td><td>OpenGL 4.5（Windows）</td><td>Vulkan / Metal / D3D12；macOS GL 上限 4.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="why w-cool">
+        <span class="why-label">边界原则</span>
+        <p>
+          <strong>Renderer2D 和 Renderer3D 是两个并列的前端，共享 RHI、资源、相机、Scene。</strong>
+          不要为了“统一”把 2D 批处理塞进一个万能渲染器：2D 的性能来自固定拓扑和纹理槽，3D 的复杂度来自材质、管线状态、阴影和排序。
+          把不同问题塞进一个抽象，最后两边都会变慢、变难改。
+        </p>
+      </div>
+
+      <div class="subhead"><span class="idx">06.4</span><h3>线程：最后加，按证据加</h3><span class="hint">THREADING LADDER</span></div>
+      <div class="prose">
+        <p>
+          Hazel 公开版<strong>没有真正实现引擎多线程</strong>：主循环、ECS、Box2D、Mono、GL 调用全在主线程。
+          唯一的跨线程设施是 <code>Application::SubmitToMainThread</code> + 互斥锁任务队列，服务脚本热重载——
+          filewatch 线程发现 DLL 变化后，把“重载程序集”投递回主线程。
+        </p>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="file">Application.cpp · 唯一的跨线程桥</span><span class="lang">C++</span></div>
+        <pre><code data-lang="cpp">void Application::SubmitToMainThread(const std::function&lt;void()&gt;&amp; fn) {
+    std::scoped_lock&lt;std::mutex&gt; lock(m_MainThreadQueueMutex);
+    m_MainThreadQueue.emplace_back(fn);
+}
+
+void Application::ExecuteMainThreadQueue() {
+    std::scoped_lock&lt;std::mutex&gt; lock(m_MainThreadQueueMutex);
+    for (auto&amp; fn : m_MainThreadQueue)
+        fn();
+    m_MainThreadQueue.clear();
+}</code></pre>
+        <div class="code-note">这不是 Job System，只是一个“把任务送回主线程”的入口。GL 上下文、脚本运行时、场景结构都仍然只在主线程被触碰。</div>
+      </div>
+      <ul class="ladder">
+        <li><span class="r"></span><span><b>单线程 + 主线程队列</b> — 先把 2D 闭环跑通；跨线程只做“投递回主线程”。</span><span class="when">现在 / Hazel 已到这里</span></li>
+        <li><span class="r"></span><span><b>异步 IO</b> — IO 线程读文件/解码，完成队列回主线程上传纹理。收益立刻可见，风险最低。</span><span class="when">2D 闭环后</span></li>
+        <li><span class="r"></span><span><b>Job System</b> — 任务图 + 并行 for；先用于视锥剔除、动画采样、粒子、蒙皮。</span><span class="when">3D 渲染器出现后</span></li>
+        <li><span class="r"></span><span><b>渲染线程</b> — 命令录制与提交分离，双缓冲渲染数据。OpenGL 阶段不要强上。</span><span class="when">切 Vulkan / Metal / D3D12</span></li>
+        <li><span class="r"></span><span><b>物理线程 / 并行 ECS</b> — 固定步长物理 + 快照插值；并行系统按互斥读写集拆分。</span><span class="when">最后，有 profiler 数据</span></li>
+      </ul>
+      <div class="why w-hot">
+        <span class="why-label">五条硬规则</span>
+        <p>
+          1. 结构变更（create / destroy / 增删组件）只在主线程或帧尾。<br>
+          2. 渲染 API 只在渲染线程（或主线程，取决于后端）。<br>
+          3. 并行系统只能操作声明过的、互不相交的组件集。<br>
+          4. 共享数据用只读快照，不共享可变指针。<br>
+          5. 先 profile 再线程化；不要凭感觉加线程。
+        </p>
+      </div>
+      <div class="why">
+        <span class="why-label">搭建顺序的总原则</span>
+        <p>
+          <strong>先做垂直闭环，再做横向补齐。</strong>“编辑器摆场景 → 存盘 → Runtime 跑”这条闭环一旦成立，后面每个子系统都能挂到同一个场景与同一套序列化上。
+          反过来，先做 3D、先做多线程、先做网络，都会在还没有稳定数据模型时引入无法验收的复杂度。
+        </p>
+        <p>
+          资产句柄、组件反射、系统依赖图这三件事，应该在“内容开始变多、编辑器面板开始变多、系统数量开始变多”时立即补，而不是等到 3D 后期。
+          它们是规模化的门槛，不是锦上添花。
+        </p>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="read">
+    <div class="shell">
+      <div class="sec-head">
+        <div class="eyebrow"><span class="fig">FIG. 07</span><span>源码路线 / Reading Order</span></div>
+        <h2>按依赖顺序读，而不是按文件名读</h2>
+        <p class="lede">
+          每一块代码只问三个问题：<strong>所有权</strong>（谁创建、谁销毁、用什么智能指针）、
+          <strong>依赖方向</strong>（它知道后端/平台/编辑器吗？该不该知道）、
+          <strong>数据流</strong>（它读什么、写什么、在帧序的哪个位置）。答不出来，说明还没读懂。
+        </p>
+      </div>
+
+      <div class="read-list">
+        <div class="read-item"><span class="n">01</span><span class="f">Core/EntryPoint.h · Application.cpp<span>装配与主循环</span></span><span class="q">Application 拥有什么？Run 的顺序为什么是 Update → UI → Swap？</span></div>
+        <div class="read-item"><span class="n">02</span><span class="f">Core/Layer.h · LayerStack.cpp<span>扩展点与事件顺序</span></span><span class="q">为什么 Overlay 最后加、最先收到事件？BlockEvents 解决什么问题？</span></div>
+        <div class="read-item"><span class="n">03</span><span class="f">Core/Window.h · Platform/Windows/WindowsWindow.cpp<span>平台抽象与事件源</span></span><span class="q">GLFW 回调在哪变成 Event？窗口类知道 OpenGL 吗？</span></div>
+        <div class="read-item"><span class="n">04</span><span class="f">Events/Event.h · EventDispatcher<span>事件模型</span></span><span class="q">静态类型、类别位、Handled 各解决什么？为什么是同步阻塞派发？</span></div>
+        <div class="read-item"><span class="n">05</span><span class="f">Renderer/RendererAPI · RenderCommand · Platform/OpenGL/OpenGLRendererAPI<span>门面 / 接口 / 实现</span></span><span class="q">哪一层 include glad？去掉 RenderCommand 会发生什么？</span></div>
+        <div class="read-item"><span class="n">06</span><span class="f">Renderer/{Buffer,Shader,Texture,VertexArray,Framebuffer,UniformBuffer} + OpenGL 实现<span>资源与布局</span></span><span class="q">BufferLayout 为什么是值对象？工厂在哪选择后端？Ref 何时共享？</span></div>
+        <div class="read-item"><span class="n">07</span><span class="f">Renderer/Renderer2D.cpp + Renderer2D_*.glsl<span>批处理核心</span></span><span class="q">顶点写到哪？什么时候 Flush？纹理槽满与索引满分别怎么处理？</span></div>
+        <div class="read-item"><span class="n">08</span><span class="f">Renderer/{Camera,EditorCamera,SceneCamera}<span>投影与轨道控制</span></span><span class="q">视图矩阵怎么由 focal point / distance 算？2D 为什么能接受透视相机？</span></div>
+        <div class="read-item"><span class="n">09</span><span class="f">Scene/{Scene,Entity,Components,SceneSerializer}<span>ECS 与场景</span></span><span class="q">三种 OnUpdate 差别是什么？序列化为什么不写 void*？Play 副本怎么隔离？</span></div>
+        <div class="read-item"><span class="n">10</span><span class="f">Hazelnut/src/EditorLayer.cpp · Panels/*<span>编辑器闭环</span></span><span class="q">Framebuffer 有哪些附件？ReadPixel 怎么变成 Entity？Gizmo 怎么改回组件？</span></div>
+        <div class="read-item"><span class="n">11</span><span class="f">Scripting/* · Physics/Physics2D.h + Scene.cpp 的 Box2D 段<span>第三方集成范式</span></span><span class="q">第三方类型被挡在哪一层？热重载为什么必须回主线程？</span></div>
+      </div>
+
+      <div class="why w-cool">
+        <span class="why-label">读源码时最值得停下来的地方</span>
+        <p>
+          不是 Renderer2D 的 691 行，而是它背后的<strong>边界</strong>：<code>Scene</code> 不 include GL；
+          <code>Renderer2D</code> 不 include OpenGL 实现；<code>Entity</code> 把 EnTT 关在内部；
+          <code>Rigidbody2DComponent</code> 用 <code>void*</code> 挡住 Box2D。
+          这些“没写出来的依赖”，才是架构本身。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="cheat" id="cheat">
+    <div class="shell cheat-inner">
+      <div class="eyebrow"><span class="fig">FIG. 08</span><span>一页纸 / Cheat Sheet</span></div>
+      <h2>如果只记住一页</h2>
+      <div class="cheat-grid">
+        <div class="cheat-block">
+          <h4>Layer / 依赖</h4>
+          <pre>客户端 → Application/Layer
+       → Scene/ECS
+       → Renderer 前端
+       → RHI
+       → Platform
+
+<b>依赖只能向下。</b>上层定义策略，
+下层提供机制。工厂返回抽象类型，
+平台实现依赖接口，不是反过来。</pre>
+        </div>
+        <div class="cheat-block">
+          <h4>Frame / 顺序</h4>
+          <pre>Input → Script/AI → Physics
+      → Animation → Transform
+      → Renderer → GPU
+
+<b>先决定，后执行，最后只读渲染。</b>
+作者只写自己声明的组件；
+结构变更延迟到帧尾。</pre>
+        </div>
+        <div class="cheat-block">
+          <h4>Talk / 四种渠道</h4>
+          <pre>组件 = 数据总线（高频、确定）
+事件 = 低频通知（边沿）
+接口 = 外部能力（可替换）
+反射 = 编辑器 / 序列化 / 脚本
+
+<b>系统之间不直接调用。</b>
+状态放组件，边沿发事件。</pre>
+        </div>
+        <div class="cheat-block">
+          <h4>Renderer / 批处理</h4>
+          <pre>前端 → 门面 → 接口 → 实现
+资源 = 基类 + Create() + Ref
+2D = 大 VBO + 预生成索引
+   + 32 纹理槽 + UBO
+编辑器 = FBO + ImGui::Image
+       + ID attachment 拾取
+
+<b>20,000 quads ≈ 1 draw call。</b></pre>
+        </div>
+        <div class="cheat-block">
+          <h4>Build / 完整引擎</h4>
+          <pre>先闭环：编辑器摆场景 → 存盘 → Runtime 跑
+再补齐：物理 → 文本/音频/资产
+       → 3D 场景图 / glTF / PBR
+       → 阴影 / IBL / 后处理
+       → Jolt / 动画
+
+<b>Renderer2D 与 Renderer3D 并列，</b>
+共享 RHI / Scene / Resources。</pre>
+        </div>
+        <div class="cheat-block">
+          <h4>Threads / 最后加</h4>
+          <pre>异步 IO → Job System
+       → 渲染线程（Vulkan/Metal）
+       → 物理线程 / 并行 ECS
+
+<b>先 profile，再线程化。</b>
+结构变更主线程 / 帧尾；
+渲染 API 只在渲染线程；
+共享只读快照，不共享可变指针。</pre>
+        </div>
+      </div>
+      <div class="cheat-foot">
+        <span>Bedrock · 架构参考 · 基于 <code>docs/HAZEL_ARCHITECTURE.md</code> 重绘</span>
+        <span class="links">
+          <a href="https://github.com/TheCherno/Hazel" target="_blank" rel="noopener">Hazel</a>
+          <a href="https://github.com/skypjack/entt" target="_blank" rel="noopener">EnTT</a>
+          <a href="https://github.com/erincatto/box2d" target="_blank" rel="noopener">Box2D</a>
+          <a href="https://github.com/jrouwe/JoltPhysics" target="_blank" rel="noopener">Jolt</a>
+          <a href="https://github.com/wolfpld/tracy" target="_blank" rel="noopener">Tracy</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="shell footnote">
+    <b>事实基准：</b>TheCherno/Hazel 公开仓库（最后提交 2023-10-27），Apache-2.0。文中代码为结构节选，为阅读做了精简，不保证逐行一致；
+    标注“通用蓝图”的部分 Hazel 公开版没有实现，按主流引擎通行做法给出，供 Bedrock 的 3D 阶段参考。
+  </div>
+</main>
+<script>
+(function () {
+  'use strict';
+  document.documentElement.lang = 'zh-CN';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fmt = function (n) { return Number(n).toLocaleString('en-US'); };
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+
+  /* ---------- 代码高亮（无依赖） ---------- */
+  var CPP_KW = new Set('alignas alignof auto break case catch class const constexpr continue default delete do else enum explicit export extern false for friend if inline namespace new noexcept nullptr operator private protected public return static struct switch template this throw true try typedef typename union using virtual void volatile while'.split(' '));
+  var GLSL_KW = new Set('layout location in out uniform flat sampler2D struct void if else for while return discard switch case break default const int float bool vec2 vec3 vec4 mat3 mat4 true false'.split(' '));
+  var TYPES = new Set('bool char double float int long short signed unsigned size_t uint8_t uint16_t uint32_t uint64_t int8_t int16_t int32_t int64_t glm vec2 vec3 vec4 mat3 mat4 Ref Scope Timestep UUID entt b2Body b2Fixture b2World b2BodyDef'.split(' '));
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(text, lang) {
+    var re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(^[ \t]*#[^\n]*)|(\b\d[\w.]*\b)|([A-Za-z_]\w*)/gm;
+    var out = '';
+    var last = 0;
+    var m;
+    var kws = lang === 'glsl' ? GLSL_KW : CPP_KW;
+    while ((m = re.exec(text)) !== null) {
+      out += escapeHtml(text.slice(last, m.index));
+      if (m[1]) {
+        out += '<span class="tok-com">' + escapeHtml(m[1]) + '</span>';
+      } else if (m[2]) {
+        out += '<span class="tok-str">' + escapeHtml(m[2]) + '</span>';
+      } else if (m[3]) {
+        out += '<span class="tok-pre">' + escapeHtml(m[3]) + '</span>';
+      } else if (m[4]) {
+        out += '<span class="tok-num">' + escapeHtml(m[4]) + '</span>';
+      } else {
+        var word = m[5];
+        var rest = text.slice(re.lastIndex);
+        var cls = null;
+        if (kws.has(word)) cls = 'kw';
+        else if (TYPES.has(word) || /^[A-Z][A-Za-z0-9_]*$/.test(word)) cls = 'type';
+        else if (/^\s*\(/.test(rest)) cls = 'fn';
+        out += cls ? '<span class="tok-' + cls + '">' + word + '</span>' : word;
+      }
+      last = re.lastIndex;
+    }
+    out += escapeHtml(text.slice(last));
+    return out;
+  }
+
+  $$('pre code[data-lang]').forEach(function (el) {
+    if (el.dataset.highlighted) return;
+    el.innerHTML = highlight(el.textContent, el.dataset.lang);
+    el.dataset.highlighted = '1';
+  });
+
+  /* 宽图在手机上横向滚动时给一个提示 */
+  $$('.scroll-x').forEach(function (box) {
+    if (!box.querySelector('svg.wide')) return;
+    var hint = document.createElement('div');
+    hint.className = 'swipe-hint';
+    hint.textContent = '← 横向滑动查看完整图 →';
+    box.parentNode.insertBefore(hint, box.nextSibling);
+  });
+
+  /* ---------- 分层详情 ---------- */
+  var LAYERS = {
+    client: {
+      rank: 'L5 / CLIENT',
+      title: 'Sandbox / Hazelnut：客户端层',
+      desc: '游戏和编辑器。Hazel 的 Sandbox 与 Hazelnut 都只是“Application 派生 + Layer 组合”。编辑器不是特殊物种，它和游戏一样是引擎的客户。',
+      knows: ['Application / Layer 的生命周期', 'Scene / Entity / 组件 API', '渲染前端与 Input', '自己定义的玩法或面板'],
+      notKnows: ['OpenGL / GLFW / Win32 细节', 'RendererAPI 的实现', '其他客户端的存在', '引擎内部的初始化顺序'],
+      why: '引擎核心不需要知道谁在使用它。Sandbox 与 Hazelnut 可以并行演化，引擎库仍然独立编译；编辑器崩溃时，游戏运行时不受影响。'
+    },
+    app: {
+      rank: 'L4 / APPLICATION',
+      title: 'Application / LayerStack：应用层',
+      desc: '拥有 Window、LayerStack、主循环、事件入口与主线程队列。它知道场景与渲染前端的存在，但不实现游戏规则，也不直接写游戏数据。',
+      knows: ['Window 抽象与事件源', 'Layer / Overlay 的挂载与顺序', 'Renderer::Init 的初始化入口', 'Time / Timestep / 主线程队列'],
+      notKnows: ['具体游戏或编辑器规则', 'OpenGL 调用与 GL 类型', 'Hazelnut 的面板布局', '物理 / 脚本内部状态'],
+      why: '把“应用怎么跑”和“游戏做什么”分开。Application 只提供骨架与顺序；Sandbox 和 Hazelnut 把自己的 Layer 插进来，主循环完全不用改。'
+    },
+    scene: {
+      rank: 'L3 / SCENE',
+      title: 'Scene / ECS 场景层',
+      desc: '持有 entt::registry、实体句柄、组件、视口尺寸和物理世界。它决定“本帧按什么顺序更新场景”，并在运行时把可渲染组件交给渲染前端。场景是数据与调度的家，不是渲染器的一部分。',
+      knows: ['所有组件类型与实体生命周期', '脚本、物理、动画的更新顺序', 'Renderer2D 的前端 API', 'YAML / UUID / 项目目录'],
+      notKnows: ['OpenGL 调用与 GL 类型', 'ImGui、编辑器面板与窗口布局', '游戏具体规则（属于脚本）', '窗口系统与输入设备细节'],
+      why: '场景只描述“世界里有什么”，渲染只描述“怎么画”。把两者分开，编辑器、运行时、无头测试都能复用同一个 Scene，换渲染后端不用动世界数据。'
+    },
+    render: {
+      rank: 'L2 / RENDER FRONT',
+      title: 'Renderer2D / Camera：渲染前端',
+      desc: '场景级 API：BeginScene、Submit、DrawQuad、DrawCircle、EndScene。它负责批处理、纹理槽、统计与相机 VP，不关心当前是 OpenGL 还是 Vulkan。',
+      knows: ['可渲染数据的提交方式', '相机 View / Projection', '批处理与纹理槽策略', '抽象资源（Shader / Texture / UBO）'],
+      notKnows: ['gl* 函数与 GL 对象 ID', '窗口系统与交换链', '编辑器布局', '实体规则与游戏逻辑'],
+      why: '游戏代码只说“画什么”，批处理策略集中在渲染前端。换后端不用改场景；换批处理策略不用改调用方。2D 与 3D 可以是并列前端。'
+    },
+    rhi: {
+      rank: 'L1 / RHI',
+      title: 'RenderCommand / RendererAPI / 资源',
+      desc: '静态门面 + 后端虚接口 + 资源抽象。RenderCommand 持有 Scope<RendererAPI>；RendererAPI 定义 Init / Clear / DrawIndexed 等约定；资源用抽象基类 + 工厂。',
+      knows: ['抽象命令与资源生命周期', '后端枚举与工厂选择', 'BufferLayout 值对象', '各资源的绑定约定'],
+      notKnows: ['OpenGL / Vulkan 的具体调用', 'Scene / Entity / 游戏逻辑', '窗口与输入', '编辑器的 Framebuffer 用途'],
+      why: '这一层把“后端”压缩成一组虚函数与抽象类型。接口不知道实现，平台实现依赖接口——依赖倒置让换后端只需要加一个 Platform 目录和一个工厂分支。'
+    },
+    platform: {
+      rank: 'L0 / PLATFORM',
+      title: 'Platform：唯一知道 OS 与图形 API 的地方',
+      desc: 'WindowsWindow、GraphicsContext、OpenGLRendererAPI、OpenGLTexture/Shader/Buffer/VAO/FBO/UBO。唯一允许 include glad / GLFW / Windows.h 的层。',
+      knows: ['操作系统窗口与输入', 'GLFW / GLAD / OpenGL 4.5', 'GL 对象与状态', '交换链与原生句柄'],
+      notKnows: ['Scene / Entity / 组件', 'Renderer2D 的批处理', '编辑器与 ImGui', '任何上层游戏规则'],
+      why: '把不可移植的部分关在最底层。上层永远 include 抽象头；换平台或图形 API 时，改的是这一层和工厂，不是整个引擎。'
+    }
+  };
+
+  function showLayer(key) {
+    var data = LAYERS[key];
+    if (!data) return;
+    $$('.stratum').forEach(function (b) {
+      var on = b.getAttribute('data-layer') === key;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var detail = $('#layerDetail');
+    if (!detail) return;
+    detail.innerHTML =
+      '<div class="ld-top"><span class="ld-rank">' + data.rank + '</span><h4>' + data.title + '</h4></div>' +
+      '<p>' + data.desc + '</p>' +
+      '<div class="ld-grid">' +
+        '<div><h5>它知道</h5><ul>' + data.knows.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+        '<div><h5>它刻意不知道</h5><ul>' + data.notKnows.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+      '</div>' +
+      '<div class="ld-why"><b>WHY</b> — ' + data.why + '</div>';
+  }
+
+  $$('.stratum').forEach(function (btn) {
+    btn.addEventListener('click', function () { showLayer(btn.getAttribute('data-layer')); });
+  });
+  showLayer('scene');
+
+  /* ---------- 启动装配 ---------- */
+  var OBJ = ['Application', 'Window', 'GL Context', 'Event Callback', 'RendererAPI', 'Renderer2D', 'ImGuiLayer'];
+  var BOOT = [
+    {
+      tag: '入口', tagCls: 'tag-accent', title: '入口只做一件事',
+      action: '<code>main()</code> 调用客户端提供的 <code>CreateApplication()</code>，拿到一个 <code>Application*</code>，再调用 <code>Run()</code>。',
+      why: '客户端的类型必须由客户端决定。入口模板把“创建哪个 App”倒置成一个工厂函数，引擎库因此可以独立编译。',
+      own: '<code>Application*</code> 由 <code>main</code> 负责 <code>delete</code>；构造函数内部再分配 Window 与 Layer。',
+      built: 1
+    },
+    {
+      tag: '所有权', tagCls: 'tag-cool', title: 'Application 接管所有权',
+      action: '设置 <code>s_Instance</code>、初始化日志；<code>Window</code> 与 <code>LayerStack</code> 成员就位，等待下一步创建窗口。',
+      why: 'Application 是唯一拥有窗口、层栈与主循环的对象；构造顺序决定销毁顺序。',
+      own: 'Application 拥有 Window（<code>Scope</code>）与 LayerStack；LayerStack 拥有 Layer 指针。',
+      built: 1
+    },
+    {
+      tag: '平台', tagCls: 'tag-accent', title: '创建窗口',
+      action: '<code>Window::Create(props)</code> 走平台工厂，创建 GLFW 窗口。',
+      why: '窗口必须先于 GL 上下文；平台细节被工厂藏在 <code>Platform/Windows</code>。',
+      own: '<code>Scope&lt;Window&gt;</code>，Application 独占。',
+      built: 2
+    },
+    {
+      tag: '上下文', tagCls: 'tag-accent', title: '创建 GL 上下文',
+      action: '<code>GraphicsContext::Create(window)</code> → <code>Init()</code>：创建 GL 上下文，加载 GLAD。',
+      why: '任何 <code>gl*</code> 调用之前必须有当前上下文；GLAD 之后函数指针才有效。',
+      own: '窗口持有 GraphicsContext（<code>Scope</code>）。',
+      built: 3
+    },
+    {
+      tag: '事件', tagCls: 'tag-event', title: '接上事件回调',
+      action: '<code>window-&gt;SetEventCallback(BIND_EVENT_FN(Application::OnEvent))</code>。',
+      why: 'GLFW 回调 → Event 对象 → Application；事件流从此接通。',
+      own: '回调不拥有对象；Application 的生命周期长于窗口回调。',
+      built: 4
+    },
+    {
+      tag: '后端', tagCls: 'tag-hot', title: '选择渲染后端',
+      action: '<code>Renderer::Init()</code> → <code>RendererAPI::Create()</code> 选择 OpenGL 实现并 Init；开 blend / depth / debug callback。',
+      why: '渲染后端是进程级单例；全局状态只需初始化一次。',
+      own: '<code>static Scope&lt;RendererAPI&gt;</code>，进程级。',
+      built: 5
+    },
+    {
+      tag: '资源', tagCls: 'tag-hot', title: '预分配 2D 渲染资源',
+      action: '<code>Renderer2D::Init()</code>：分配 80,000 顶点 VBO、120,000 索引、白纹理、quad shader、Camera UBO。',
+      why: '批处理资源必须在第一帧前就绪；运行时不再分配大缓冲。',
+      own: '<code>static Renderer2DData s_Data</code>，进程级。',
+      built: 6
+    },
+    {
+      tag: 'UI', tagCls: 'tag-cool', title: '挂 UI，进入循环',
+      action: '<code>new ImGuiLayer</code> → <code>PushOverlay</code>；<code>Application::Run()</code> 进入 while 循环。',
+      why: 'Overlay 最后压入，事件反向遍历时 UI 最先收到；随后进入帧循环。',
+      own: 'LayerStack 拥有 Layer；ImGuiLayer 在 Clear / 析构时 delete。',
+      built: 7
+    }
+  ];
+
+  var bootIndex = 0;
+  var bootTimer = null;
+  var bootPlay = $('#bootPlay');
+  var bootReset = $('#bootReset');
+
+  function showBoot(i) {
+    bootIndex = Math.max(0, Math.min(BOOT.length - 1, i));
+    var data = BOOT[bootIndex];
+    $$('.boot-step').forEach(function (b) {
+      var idx = Number(b.getAttribute('data-boot'));
+      b.classList.toggle('is-active', idx === bootIndex);
+      b.classList.toggle('is-done', idx < bootIndex);
+      b.setAttribute('aria-pressed', idx === bootIndex ? 'true' : 'false');
+    });
+    var detail = $('#bootDetail');
+    if (!detail) return;
+    var chips = OBJ.map(function (name, idx) {
+      return '<span class="obj-chip' + (idx < data.built ? ' on' : '') + '">' + name + '</span>';
+    }).join('');
+    detail.innerHTML =
+      '<div class="bp-top"><span class="bp-num">STEP ' + pad(bootIndex + 1) + ' / 08</span><span class="tag ' + data.tagCls + '">' + data.tag + '</span></div>' +
+      '<h4>' + data.title + '</h4>' +
+      '<div class="bp-field"><span class="k">发生什么</span><span class="v">' + data.action + '</span></div>' +
+      '<div class="bp-field"><span class="k">为什么在这个位置</span><span class="v">' + data.why + '</span></div>' +
+      '<div class="bp-field"><span class="k">所有权</span><span class="v">' + data.own + '</span></div>' +
+      '<div class="bp-field"><span class="k">已装配</span><span class="v"><span class="obj-chips">' + chips + '</span></span></div>';
+  }
+
+  function stopBoot() {
+    if (bootTimer) { clearInterval(bootTimer); bootTimer = null; }
+    if (bootPlay) { bootPlay.disabled = false; }
+  }
+
+  if (bootPlay) {
+    bootPlay.addEventListener('click', function () {
+      stopBoot();
+      showBoot(0);
+      bootPlay.disabled = true;
+      bootPlay.textContent = '装配中…';
+      var i = 0;
+      bootTimer = setInterval(function () {
+        i += 1;
+        if (i >= BOOT.length) {
+          clearInterval(bootTimer);
+          bootTimer = null;
+          bootPlay.disabled = false;
+          bootPlay.textContent = '↻ 重播装配';
+          return;
+        }
+        showBoot(i);
+      }, 1350);
+    });
+  }
+  if (bootReset) {
+    bootReset.addEventListener('click', function () {
+      stopBoot();
+      showBoot(0);
+      bootPlay.textContent = '▶ 播放装配';
+    });
+  }
+  $$('.boot-step').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      stopBoot();
+      bootPlay.textContent = '▶ 播放装配';
+      showBoot(Number(btn.getAttribute('data-boot')));
+    });
+  });
+  showBoot(0);
+
+  /* ---------- 帧播放器 ---------- */
+  var FRAMES = {
+    hazel: [
+      {
+        t: '取时间', sub: 'Time → Timestep',
+        why: '记录 now 与上一帧的差，得到 <code>Timestep</code>。所有 Layer 共享同一个 dt，所以逻辑不写死 60Hz；但公开版没有固定步长累加器，物理直接吃帧 dt。',
+        reads: ['系统时钟', '上一帧时间'], writes: ['Timestep'],
+        note: '时间必须最先确定，否则本帧的所有更新都读不到统一的 dt。'
+      },
+      {
+        t: '主线程队列', sub: 'ExecuteMainThreadQueue',
+        why: 'filewatch 线程只能把“程序集变了，需要重载”投递回主线程；队列在帧首清空。这是 Hazel 公开版唯一的跨线程通道。',
+        reads: ['任务队列'], writes: ['主线程状态'],
+        note: 'GL、脚本运行时、场景结构都仍然只在主线程被触碰。'
+      },
+      {
+        t: 'Layer::OnUpdate', sub: '逻辑 / 场景更新',
+        why: '所有 Layer 共享同一个 ts。Sandbox 更新场景；Hazelnut 更新编辑器状态，并在 Play 时调用 <code>Scene::OnUpdateRuntime</code>。',
+        reads: ['Input 状态', '组件'], writes: ['组件', '场景结构'],
+        note: 'Scene 内部再跑脚本 → 物理 → 渲染；Hazel 没有独立的 System 调度器。'
+      },
+      {
+        t: 'ImGui Begin', sub: '开始一帧 UI',
+        why: 'ImGui 新帧必须在所有 <code>OnImGuiRender</code> 之前开始，否则面板会写进上一帧的 draw list。',
+        reads: ['上一帧 UI 状态'], writes: ['ImGui 帧状态'],
+        note: 'UI 是 Overlay，不参与场景数据。'
+      },
+      {
+        t: 'OnImGuiRender', sub: '面板 / 视口 / Gizmo',
+        why: '编辑器面板与游戏内 UI 都在这里画。视口通过 <code>ImGui::Image</code> 显示 Framebuffer 的颜色附件。',
+        reads: ['场景数据', '编辑器状态'], writes: ['UI draw data'],
+        note: 'Gizmo 在这里操作实体 Transform，但它属于编辑器，不属于引擎核心。'
+      },
+      {
+        t: 'ImGui End', sub: 'Render + RenderDrawData',
+        why: '把 ImGui 的 draw data 交给渲染后端；这是 UI 的提交点。',
+        reads: ['UI draw data'], writes: ['GPU 命令'],
+        note: 'UI 的 draw call 与场景的 draw call 是两套批次。'
+      },
+      {
+        t: 'Window::OnUpdate', sub: 'PollEvents + SwapBuffers',
+        why: '先泵事件再交换缓冲；下一帧从这里开始。',
+        reads: ['OS 事件'], writes: ['交换链'],
+        note: 'Hazel 没有固定步长；物理直接用帧 dt，这是教学版的简化。'
+      }
+    ],
+    blueprint: [
+      {
+        t: '输入刷新', sub: '事件泵 + 轮询', phase: '帧首',
+        why: '先泵 OS 事件，再刷新键鼠状态。事件管边沿，轮询管持续；必须最先，否则本帧逻辑读到旧输入。',
+        reads: ['OS 事件'], writes: ['InputState'],
+        note: '输入不直接改游戏状态；它只产生“当前状态”。'
+      },
+      {
+        t: '事件派发', sub: 'UI → 游戏层', phase: '帧首',
+        why: '窗口/输入边沿事件同步派发。UI 层最后压入、最先收到，可阻断；游戏层拿到剩下的。',
+        reads: ['Event 队列'], writes: ['Handled / 游戏状态'],
+        note: '低频、离散的事实走事件；持续状态仍由组件表达。'
+      },
+      {
+        t: '脚本 / 玩法', sub: 'OnFixedUpdate', phase: '固定步长',
+        why: '先让玩法做决定：读 Input 与组件，写玩法组件与 Intent。脚本通过 Entity API 操作，不直接碰物理库。',
+        reads: ['InputState', '组件', 'Camera'], writes: ['任意 gameplay 组件'],
+        note: '固定步长，保证逻辑与物理的确定性。'
+      },
+      {
+        t: 'AI 决策', sub: '行为树 / 寻路', phase: '固定步长',
+        why: 'AI 只写意图：期望速度、路径、目标。它不直接改 Transform，也不拥有刚体。',
+        reads: ['Transform', 'Perception', 'NavMesh'], writes: ['Intent'],
+        note: '决策频率可以低于渲染（例如 5–10Hz），用时间片调度。'
+      },
+      {
+        t: '物理 Step', sub: '固定步长', phase: '固定步长',
+        why: '读 Intent 与刚体/碰撞体，执行碰撞检测与响应，拥有本帧 Transform 的写权。碰撞事件在内部产生。',
+        reads: ['Transform', 'Rigidbody', 'Collider', 'Intent'], writes: ['Transform', 'Velocity', '碰撞事件'],
+        note: 'broadphase + narrowphase 是物理世界的内部能力；触发器只发事件，不产生响应。'
+      },
+      {
+        t: '碰撞事件分发', sub: 'Enter / Stay / Exit', phase: '物理后',
+        why: 'Step 后立即分发，保证脚本本帧能响应“刚撞上”的事实。',
+        reads: ['碰撞事件'], writes: ['脚本 / AI 状态'],
+        note: '事件是过去时；需要持续查询时用 Overlap / Raycast 接口。'
+      },
+      {
+        t: '动画采样', sub: '骨骼 / 精灵帧', phase: '物理后',
+        why: '物理可能移动根节点，所以动画在物理后采样。写骨骼局部变换或精灵帧；根运动位移写回下一 tick。',
+        reads: ['Animator', 'AnimationClip'], writes: ['骨骼局部变换', 'Sprite 帧'],
+        note: '动画写数据，不调用渲染器。'
+      },
+      {
+        t: 'Transform 传播', sub: 'local → world', phase: '写 local 之后',
+        why: '所有会写 local transform 的系统都跑完，才能计算世界矩阵。3D 层级必需。',
+        reads: ['local Transform', '父层级'], writes: ['World Matrix'],
+        note: 'Hazel 2D 没有场景图；Bedrock 3D 阶段必须补。'
+      },
+      {
+        t: '相机更新', sub: 'EditorCamera / gameplay', phase: '可变步长',
+        why: '相机跟随读最新世界变换；编辑器视口与运行时主相机是不同入口。',
+        reads: ['Input', 'Transform'], writes: ['Camera'],
+        note: '相机必须在剔除与渲染之前。'
+      },
+      {
+        t: '剔除 / 排序', sub: '视锥 + 材质', phase: '渲染前',
+        why: '只读准备提交：视锥剔除、不透明按材质/管线排序、透明按深度排序。不改场景。',
+        reads: ['World Transform', 'Mesh / Sprite', 'Camera'], writes: [],
+        note: '剔除是渲染策略，不是游戏逻辑。'
+      },
+      {
+        t: '渲染提交', sub: '不透明 → 透明 → 后处理', phase: '渲染',
+        why: '纯消费者：读最终世界矩阵与可渲染组件，输出 GPU 命令。渲染器不拥有实体，也不修改组件。',
+        reads: ['Transform', 'Renderable', 'Camera', 'Light'], writes: [],
+        note: '编辑器把结果画到 Framebuffer；运行时画到默认交换链。'
+      },
+      {
+        t: '音频 + 帧尾', sub: '音频更新 / 结构变更 / Present', phase: '帧尾',
+        why: '音频读最终位置；结构变更延迟到帧尾由命令缓冲提交；最后交换缓冲，进入下一帧。',
+        reads: ['AudioSource', 'Transform'], writes: ['结构变更（帧尾）'],
+        note: '增删实体/组件绝不在遍历 view 时发生。'
+      }
+    ]
+  };
+
+  var frameMode = 'hazel';
+  var frameIndex = 0;
+  var frameTimer = null;
+  var frameSteps = $('#frameSteps');
+  var frameDetail = $('#frameDetail');
+  var framePlay = $('#framePlay');
+  var framePrev = $('#framePrev');
+  var frameNext = $('#frameNext');
+  var frameCounter = $('#frameCounter');
+
+  function chips(arr, cls) {
+    if (!arr || !arr.length) return '<span class="comp none">不读写组件</span>';
+    return arr.map(function (x) { return '<span class="comp ' + (cls || '') + '">' + x + '</span>'; }).join('');
+  }
+
+  function renderFrameList() {
+    if (!frameSteps) return;
+    frameSteps.innerHTML = FRAMES[frameMode].map(function (s, i) {
+      return '<li><button class="frame-step" type="button" data-step="' + i + '">' +
+        '<span class="n">' + pad(i + 1) + '</span>' +
+        '<span class="t">' + s.t + '<small>' + s.sub + '</small></span>' +
+        '<span class="dot"></span></button></li>';
+    }).join('');
+    $$('.frame-step', frameSteps).forEach(function (b) {
+      b.addEventListener('click', function () {
+        stopFrame();
+        showFrame(Number(b.getAttribute('data-step')));
+      });
+    });
+  }
+
+  function showFrame(i) {
+    var list = FRAMES[frameMode];
+    frameIndex = Math.max(0, Math.min(list.length - 1, i));
+    var data = list[frameIndex];
+    $$('.frame-step', frameSteps).forEach(function (b) {
+      var idx = Number(b.getAttribute('data-step'));
+      b.classList.toggle('is-active', idx === frameIndex);
+      b.classList.toggle('is-past', idx < frameIndex);
+      b.setAttribute('aria-current', idx === frameIndex ? 'step' : 'false');
+    });
+    if (frameCounter) frameCounter.textContent = pad(frameIndex + 1) + ' / ' + pad(list.length);
+    if (framePrev) framePrev.disabled = frameIndex === 0;
+    if (frameNext) frameNext.disabled = frameIndex === list.length - 1;
+    if (!frameDetail) return;
+    var label = frameMode === 'hazel' ? 'HAZEL' : 'BLUEPRINT';
+    frameDetail.innerHTML =
+      '<div class="fd-k">STEP ' + pad(frameIndex + 1) + ' / ' + pad(list.length) + ' · ' + label + (data.phase ? ' · ' + data.phase : '') + '</div>' +
+      '<h4>' + data.t + ' <span style="font:400 10px var(--font-mono);color:var(--ink-3)">' + data.sub + '</span></h4>' +
+      '<p>' + data.why + '</p>' +
+      '<div class="rw-grid">' +
+        '<div><h5>读取</h5><div class="comp-list">' + chips(data.reads) + '</div></div>' +
+        '<div><h5>写出</h5><div class="comp-list">' + chips(data.writes, 'w') + '</div></div>' +
+      '</div>' +
+      '<div class="frame-note"><b>位置理由</b> — ' + data.note + '</div>';
+  }
+
+  function stopFrame() {
+    if (frameTimer) { clearInterval(frameTimer); frameTimer = null; }
+    if (framePlay) {
+      var list = FRAMES[frameMode];
+      framePlay.textContent = frameIndex >= list.length - 1 ? '↻ 重播' : '▶ 继续';
+    }
+  }
+
+  function playFrame() {
+    if (!framePlay) return;
+    if (frameTimer) { stopFrame(); return; }
+    var list = FRAMES[frameMode];
+    if (frameIndex >= list.length - 1) showFrame(0);
+    framePlay.textContent = '⏸ 暂停';
+    frameTimer = setInterval(function () {
+      if (frameIndex < list.length - 1) {
+        showFrame(frameIndex + 1);
+      } else {
+        clearInterval(frameTimer);
+        frameTimer = null;
+        framePlay.textContent = '↻ 重播';
+      }
+    }, 1900);
+  }
+
+  if (framePlay) framePlay.addEventListener('click', playFrame);
+  if (framePrev) framePrev.addEventListener('click', function () {
+    stopFrame();
+    showFrame(frameIndex - 1);
+  });
+  if (frameNext) frameNext.addEventListener('click', function () {
+    stopFrame();
+    showFrame(frameIndex + 1);
+  });
+  $$('[data-framemode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var mode = btn.getAttribute('data-framemode');
+      if (mode === frameMode) return;
+      frameMode = mode;
+      $$('[data-framemode]').forEach(function (b) {
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      stopFrame();
+      frameIndex = 0;
+      renderFrameList();
+      showFrame(0);
+      if (framePlay) framePlay.textContent = '▶ 播放';
+    });
+  });
+  renderFrameList();
+  showFrame(0);
+
+  /* ---------- 渲染器分层 ---------- */
+  var RLAYERS = {
+    front: {
+      title: '渲染前端：只关心“画什么”',
+      desc: '<code>Renderer2D</code> 暴露场景级 API：<code>BeginScene(camera)</code>、<code>DrawQuad</code>、<code>DrawCircle</code>、<code>EndScene</code>。它负责攒批、纹理槽、统计，不关心当前是 OpenGL 还是 Vulkan。',
+      why: ['游戏/场景代码用一个 <code>DrawQuad</code> 就够，不用拼顶点、绑纹理。', '批处理策略集中在一处，换排序/分批策略不影响调用方。', '2D 与未来的 3D 是并列前端，共享下面的 RHI。'],
+      cf: '每个画精灵的地方都要自己建缓冲、绑 shader、发 draw call；20,000 个精灵就是 20,000 次提交。'
+    },
+    facade: {
+      title: '静态门面：把命令入口收成一个',
+      desc: '<code>RenderCommand</code> 是一组静态函数，内部持有 <code>static Scope&lt;RendererAPI&gt;</code>。前端只写 <code>RenderCommand::DrawIndexed(...)</code>，不碰后端指针。',
+      why: ['前端不 include 任何平台/后端头。', '所有渲染命令只有一个入口，方便插桩、统计、统一状态检查。', '后端单例的选择与生命周期不污染前端类。'],
+      cf: '每个绘制点都直接持有 <code>RendererAPI*</code> 或直接调 GL；加一个命令要改一圈头文件。'
+    },
+    api: {
+      title: '后端接口：把“能做什么”定成约定',
+      desc: '<code>RendererAPI</code> 是纯虚接口：<code>Init</code>、<code>SetViewport</code>、<code>SetClearColor</code>、<code>Clear</code>、<code>DrawIndexed</code> 等。后端枚举与 <code>GetAPI()</code> 也在这里。',
+      why: ['接口不知道实现，平台实现 include 接口——依赖倒置。', '换 Vulkan/Metal 只需要新实现类，上层零改动。', '可以写 NullRendererAPI 做无头测试与专用服务器。'],
+      cf: 'RenderCommand 直接调 OpenGL 函数；没有可替换点，也没有无头测试路径。'
+    },
+    impl: {
+      title: '平台实现：唯一真正调用图形 API 的地方',
+      desc: '<code>OpenGLRendererAPI</code> 真正调用 <code>gl*</code>，并负责全局状态（blend / depth / debug callback）。<code>OpenGLTexture</code>、<code>OpenGLShader</code> 等也在这里。',
+      why: ['所有 API 细节被限制在一个目录。', '平台相关的坑（上下文、扩展、状态）不会漏到场景层。', '换后端时，这里是唯一需要重写的渲染代码。'],
+      cf: '上层直接 include glad；任何 API 调用都散落在场景与游戏代码里，无法移植。'
+    },
+    resource: {
+      title: '资源分支：统一生命周期，后端选择集中',
+      desc: '<code>Shader</code> / <code>Texture2D</code> / <code>VertexBuffer</code> / <code>VertexArray</code> / <code>Framebuffer</code> / <code>UniformBuffer</code> 都是抽象基类 + <code>Create()</code> 工厂，返回 <code>Ref&lt;T&gt;</code>。',
+      why: ['上层只面对抽象类型，工厂按 <code>Renderer::GetAPI()</code> 选择实现。', '共享资源用 <code>Ref</code>，跨组件/脚本/编辑器的生命周期可推理。', '未来做资产热重载时，句柄指向可以被替换，组件不需要改。'],
+      cf: '每处 <code>new OpenGLTexture2D</code>，上层直接知道后端；换 API 要改所有资源使用点。'
+    }
+  };
+
+  function showRLayer(key) {
+    var data = RLAYERS[key];
+    if (!data) return;
+    $$('.rlayer').forEach(function (b) {
+      var on = b.getAttribute('data-rlayer') === key;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var detail = $('#rDetail');
+    if (!detail) return;
+    detail.innerHTML =
+      '<h4>' + data.title + '</h4>' +
+      '<p>' + data.desc + '</p>' +
+      '<div class="r-list"><h5>这一层为什么存在</h5><ul>' + data.why.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="counterfactual"><b>如果没有它</b> — ' + data.cf + '</div>';
+  }
+
+  $$('.rlayer').forEach(function (btn) {
+    btn.addEventListener('click', function () { showRLayer(btn.getAttribute('data-rlayer')); });
+  });
+  showRLayer('front');
+
+  /* ---------- 批处理实验台 ---------- */
+  var MAXQ = 20000;
+  var CELLS = 200;
+  var submitted = MAXQ;
+  var lab = $('#lab');
+  var bufGrid = $('#bufGrid');
+  var slotsEl = $('#slots');
+  var slider = $('#quadSlider');
+  var quadOut = $('#quadOut');
+  var labPlay = $('#labPlay');
+  var labRaf = null;
+
+  var cellEls = [];
+  if (bufGrid) {
+    for (var ci = 0; ci < CELLS; ci++) {
+      var cell = document.createElement('span');
+      cell.className = 'buf-cell';
+      bufGrid.appendChild(cell);
+      cellEls.push(cell);
+    }
+  }
+
+  var slotEls = [];
+  if (slotsEl) {
+    var slotColors = ['var(--hot)', 'var(--cool)', 'var(--event)', 'var(--accent)', 'var(--warn)'];
+    for (var si = 0; si < 32; si++) {
+      var slot = document.createElement('span');
+      slot.className = 'slot' + (si === 0 ? ' s0' : '');
+      if (si > 0) slot.style.setProperty('--slot-color', slotColors[(si - 1) % slotColors.length]);
+      slot.title = si === 0 ? 'slot 0 · 白纹理' : 'slot ' + si;
+      slotsEl.appendChild(slot);
+      slotEls.push(slot);
+    }
+  }
+
+  function updateLab(n) {
+    submitted = Math.max(0, Math.min(MAXQ, n));
+    var filled = Math.round((submitted / MAXQ) * CELLS);
+    cellEls.forEach(function (el, i) {
+      el.classList.toggle('on', i < filled);
+      el.classList.toggle('head', i === filled && filled < CELLS);
+    });
+    var usedSlots = submitted > 0 ? 9 : 1;
+    slotEls.forEach(function (el, i) {
+      el.classList.toggle('on', i < usedSlots);
+    });
+    var draws = submitted > 0 ? 1 : 0;
+    var dc = $('#dcNum');
+    var naive = $('#naiveNum');
+    var quads = $('#labQuads');
+    var verts = $('#labVerts');
+    var indices = $('#labIndices');
+    var labDraws = $('#labDraws');
+    var status = $('#labStatus');
+    var fill = $('#bufFill');
+    if (dc) dc.textContent = draws;
+    if (naive) naive.textContent = fmt(submitted);
+    if (quads) quads.textContent = fmt(submitted);
+    if (verts) verts.textContent = fmt(submitted * 4);
+    if (indices) indices.textContent = fmt(submitted * 6);
+    if (labDraws) labDraws.textContent = draws;
+    if (fill) fill.textContent = (submitted / MAXQ * 100).toFixed(1) + '%';
+    if (status) {
+      if (submitted === 0) {
+        status.innerHTML = '批次为空，<b>EndScene 不会发 draw call</b>。';
+      } else if (submitted === MAXQ) {
+        status.innerHTML = 'Flush 完成：一次 <b>DrawIndexed(120,000)</b>，纹理槽 9 / 32。';
+      } else {
+        status.innerHTML = '批内已攒 <b>' + fmt(submitted) + '</b> 个 quad；EndScene 时 Flush → 1 次 <b>DrawIndexed(' + fmt(submitted * 6) + ')</b>。';
+      }
+    }
+    if (quadOut) quadOut.textContent = fmt(submitted);
+  }
+
+  function stopLab() {
+    if (labRaf) { cancelAnimationFrame(labRaf); labRaf = null; }
+    if (labPlay) { labPlay.disabled = false; labPlay.textContent = '▶ 播放提交过程'; }
+  }
+
+  function labPulse() {
+    if (!lab) return;
+    lab.classList.remove('is-flushed');
+    void lab.offsetWidth;
+    lab.classList.add('is-flushed');
+  }
+
+  function playLab() {
+    stopLab();
+    var target = slider ? Number(slider.value) : MAXQ;
+    if (target === 0) {
+      target = MAXQ;
+      if (slider) slider.value = String(MAXQ);
+    }
+    if (reduceMotion.matches) {
+      updateLab(target);
+      labPulse();
+      return;
+    }
+    if (labPlay) { labPlay.disabled = true; labPlay.textContent = '写入中…'; }
+    var start = performance.now();
+    var duration = 3200;
+    var tick = function (now) {
+      var p = Math.min(1, (now - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      updateLab(Math.round(target * eased));
+      if (p < 1) {
+        labRaf = requestAnimationFrame(tick);
+      } else {
+        labRaf = null;
+        if (labPlay) { labPlay.disabled = false; labPlay.textContent = '↻ 重播提交'; }
+        labPulse();
+      }
+    };
+    labRaf = requestAnimationFrame(tick);
+  }
+
+  if (slider) {
+    slider.addEventListener('input', function () {
+      stopLab();
+      updateLab(Number(slider.value));
+      if (labPlay) labPlay.textContent = '▶ 播放提交过程';
+    });
+  }
+  if (labPlay) labPlay.addEventListener('click', playLab);
+  $$('#lab [data-count]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var count = Number(btn.getAttribute('data-count'));
+      if (slider) slider.value = String(count);
+      updateLab(count);
+      playLab();
+    });
+  });
+  updateLab(MAXQ);
+
+  /* ---------- Framebuffer 路径切换 ---------- */
+  var fbLabel = $('#fbFigLabel');
+  var fbLabels = { direct: 'DIRECT TO SCREEN', fbo: 'FRAMEBUFFER → IMGUI::IMAGE' };
+  $$('[data-fb]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-fb');
+      $$('[data-fb]').forEach(function (b) {
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      var direct = $('#fbDirect');
+      var fbo = $('#fbFbo');
+      if (direct) direct.hidden = key !== 'direct';
+      if (fbo) fbo.hidden = key !== 'fbo';
+      if (fbLabel) fbLabel.textContent = fbLabels[key] || '';
+    });
+  });
+
+  /* ---------- 系统契约矩阵 ---------- */
+  var MATRIX = {
+    script: { cls: 'tag-hot', label: '脚本 Scripting', text: '<b>逻辑阶段。</b> 脚本通过 Entity API 读写组件；它可以改 Transform、Sprite、Animator 参数，但不直接持有 Box2D/Jolt 指针。Hazel 用 Mono + ScriptComponent 实现，字段通过 ScriptFieldMap 跟着场景序列化。' },
+    ai: { cls: 'tag-event', label: 'AI', text: '<b>逻辑阶段（物理前）。</b> AI 读 Transform、感知与寻路数据，只写 <code>Intent</code>（期望速度/路径/目标）。移动由物理或角色控制器执行，避免 AI 与物理在同一帧争夺 Transform。' },
+    physics: { cls: 'tag-hot', label: '物理 Physics', text: '<b>固定步长阶段。</b> 读 <code>Rigidbody2D</code>、<code>Collider2D</code> 与 <code>Intent</code>，执行碰撞检测与响应，然后把位置/角度写回 <code>Transform</code>。物理拥有本帧 Transform 的写权；碰撞事件在 Step 后立刻分发。' },
+    anim: { cls: 'tag-accent', label: '动画 Animation', text: '<b>物理后、Transform 传播前。</b> 采样关键帧，写骨骼局部变换或精灵帧。根运动产生的位移写回下一 tick 的物理输入，而不是直接抢 Transform。' },
+    xform: { cls: 'tag-cool', label: 'Transform 传播', text: '<b>所有写 local transform 的系统之后。</b> 把 local 变换沿父层级乘成 world matrix。Hazel 2D 没有场景图，所以这一步不存在；3D 必须补，并且只在帧序的这个位置做一次。' },
+    render: { cls: 'tag-cool', label: '渲染 Renderer', text: '<b>渲染阶段，只读。</b> 读最终世界矩阵、可渲染组件、相机与灯光，输出 GPU 命令。渲染器不拥有实体，也不修改组件；编辑器只是把结果画到 Framebuffer。' },
+    audio: { cls: 'tag-event', label: '音频 Audio', text: '<b>渲染前后皆可。</b> 读最终位置与 <code>AudioSource</code>，更新声源/听者并提交播放请求。一次性音效走事件，持续状态走组件。' },
+    serial: { cls: 'tag-muted', label: '序列化 Serializer', text: '<b>帧外。</b> 保存时读全部可序列化组件，加载时写回。第三方运行时指针（<code>void*</code>）不进入文件；资产引用存路径或 AssetHandle，加载后再解析。' }
+  };
+
+  function showMatrix(key) {
+    var data = MATRIX[key];
+    if (!data) return;
+    $$('#matrix tbody tr').forEach(function (tr) {
+      tr.classList.toggle('is-active', tr.getAttribute('data-sys') === key);
+    });
+    var detail = $('#matrixDetail');
+    if (detail) detail.innerHTML = '<span class="tag ' + data.cls + '">' + data.label + '</span>' + data.text;
+  }
+
+  $$('#matrix tbody tr').forEach(function (tr) {
+    tr.setAttribute('tabindex', '0');
+    tr.setAttribute('role', 'button');
+    tr.setAttribute('aria-label', '查看 ' + tr.querySelector('td').textContent.trim() + ' 的读写契约');
+    tr.addEventListener('click', function () { showMatrix(tr.getAttribute('data-sys')); });
+    tr.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        showMatrix(tr.getAttribute('data-sys'));
+      }
+    });
+  });
+
+  /* ---------- 顶部索引与进度 ---------- */
+  var navLinks = $$('.nav a');
+  var progress = $('#progress');
+  var scrollQueued = false;
+
+  function updateScrollUI() {
+    var y = window.scrollY + 140;
+    var current = null;
+    navLinks.forEach(function (a) {
+      var id = a.getAttribute('href');
+      var el = id && id.length > 1 ? document.querySelector(id) : null;
+      if (el) {
+        var top = el.getBoundingClientRect().top + window.scrollY;
+        if (top <= y) current = a;
+      }
+    });
+    navLinks.forEach(function (a) {
+      a.classList.toggle('is-active', a === current);
+      if (a === current) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    if (progress) {
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      progress.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0) + ')';
+    }
+  }
+
+  window.addEventListener('scroll', function () {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(function () {
+      updateScrollUI();
+      scrollQueued = false;
+    });
+  }, { passive: true });
+  updateScrollUI();
+
+  /* ---------- 播放按钮初始文案（reduced motion 时仍然可手动操作） ---------- */
+  if (reduceMotion.matches) {
+    if (framePlay) framePlay.textContent = '▶ 播放';
+    if (labPlay) labPlay.textContent = '▶ 播放提交过程';
+  }
+})();
+</script>

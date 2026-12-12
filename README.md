@@ -14,3 +14,5 @@
 | 子系统 | 渲染 · 音频 · 碰撞/物理 · 网络 · 玩法 AI · 场景/ECS |
 
 完整设计见 [`docs/PROJECT.md`](docs/PROJECT.md)（文档版本 0.3）。
+
+Hazel 架构参考与子系统协作蓝图见 [`docs/HAZEL_ARCHITECTURE.md`](docs/HAZEL_ARCHITECTURE.md)。

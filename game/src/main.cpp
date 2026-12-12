@@ -12,6 +12,7 @@ Game::Game() {
 }
 
 Game::~Game() {
+    BRK_CLIENT_INFO("Game Over");
     
 }
 

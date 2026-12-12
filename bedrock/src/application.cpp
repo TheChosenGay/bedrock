@@ -2,11 +2,13 @@
 #include "../src/imgui/imgui_layer.h"
 #include "../src/debug_layer.h"
 #include <glad/glad.h>
+#include "glm/ext/matrix_transform.hpp"
 #include "log.h"
 #include "event.h"
 #include "render/rhi/render.h"
 #include "render/rhi/vertex_layout.h"
 #include "render/rhi/vertex_array.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 namespace brk { 
     Application::Application() {
@@ -37,28 +39,7 @@ namespace brk {
         });
         
         InitRender();
-        std::string vertexShader = R"(
-        #version 330 core
-        layout(location = 0) in vec3 aPos;
-        layout(location = 1) in vec4 aColor;
-        out vec4 vColor;
-        void main()
-        {
-            gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
-            vColor = aColor;
-        }
-        )";
-        
-        std::string fragmentShader = R"(
-        #version 330 core
-        layout(location = 0) out vec4 color;
-        in vec4 vColor;
-        void main()
-        {
-            color = vColor;
-        }
-        )";
-        m_shader.reset(Shader::Create(vertexShader, fragmentShader));
+        m_shader.reset(Shader::Create("assets/default.shader"));
     }
 
     Application::~Application() {
@@ -70,29 +51,36 @@ namespace brk {
     void Application::Run() {
         BRK_CORE_ERROR(name);
         while (!m_window->IsClosed()) {
+            
             m_window->PollEvents();
 
-            RenderCommand::Clear();
             RenderCommand::ClearColor(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f));
-            // render pipeline
-            Render::BeginScene();
-            Render::Submit(*m_vertexArray, *m_shader);
-            Render::EndScene();
+            RenderCommand::Clear();
 
             m_layerStack.OnUpdate();
+
+            // render pipeline
+            Render::BeginScene();
+            glm::mat4 scale_mat = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f));
+            Render::Submit(m_vertexArray, m_shader, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
+            Render::EndScene();
+
             m_window->SwapBuffers();
         }
     }
     
     void Application::InitRender() {
         float vertices[] = {
+            // position: 3  color: 4
             -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.2f, 1.0f,
-            0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f,
-            0.0f, 0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f,
+             0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f,
+            -0.5f,  0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f,
+             0.5f,  0.5f, 0.0f, 0.2f, 0.3f, 0.3f, 1.0f,
         };
         
         uint32_t indices[] = {
-            0, 1, 2
+            0, 1, 2,
+            2, 1, 3 
         };
 
         VertexLayout* layout = VertexLayout::Create({
@@ -100,7 +88,6 @@ namespace brk {
             {"aColor", ShaderDataType::Float4}
         });
         // 绑定顺序: buffer -> layout
-        
         VertexBuffer* vertexBuffer = VertexBuffer::Create(vertices, sizeof(vertices));
         vertexBuffer->SetLayout(layout);
 

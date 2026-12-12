@@ -4,3 +4,4 @@ build/
 .sourcekit-lsp/
 bedrock/third_party/
 .cursorignore
+.cache/

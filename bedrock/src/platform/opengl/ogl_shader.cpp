@@ -1,10 +1,24 @@
 #include "ogl_shader.h"
 #include <glad/glad.h>
-#include <format>
+#include <vector>
+#include <glm/gtc/type_ptr.hpp>
+
 #include "log.h"
 
+
 namespace brk {
+    OpenGLShader::OpenGLShader(const std::string& filepath) : Shader(filepath) {
+        auto [vertexShader, fragmentShader] = ReadShaderSource();
+        Init(vertexShader, fragmentShader);
+    }
     OpenGLShader::OpenGLShader(const std::string& vertexShader, const std::string& fragmentShader) {
+        Init(vertexShader, fragmentShader);
+    }
+    void OpenGLShader::Init(const std::string& vertexShader, const std::string& fragmentShader) {
+        if (vertexShader.empty() || fragmentShader.empty()) {
+            return;
+        }
+
         const char* vertexShaderSrc = vertexShader.c_str();
         const char* fragmentShaderSrc = fragmentShader.c_str();
         
@@ -21,10 +35,11 @@ namespace brk {
         if (result == GL_FALSE) {
             int32_t length = 0;
             glGetShaderiv(vertexShaderId, GL_INFO_LOG_LENGTH, &length);
-            char* message = (char*)alloca(length * sizeof(char));
-            glGetShaderInfoLog(vertexShaderId, length, &length, message);
-            BRK_CORE_ERROR(fmt::format("Failed to compile vertex shader: {0}", message));
+            std::vector<char> message(static_cast<size_t>(length) + 1, '\0');
+            glGetShaderInfoLog(vertexShaderId, length, &length, message.data());
+            BRK_CORE_ERROR("Failed to compile vertex shader: {}", message.data());
             glDeleteShader(vertexShaderId);
+            glDeleteShader(fragmentShaderId);
             return;
         }
         glCompileShader(fragmentShaderId);
@@ -34,9 +49,10 @@ namespace brk {
         if (result == GL_FALSE) {
             int32_t length = 0;
             glGetShaderiv(fragmentShaderId, GL_INFO_LOG_LENGTH, &length);
-            char* message = (char*)alloca(length * sizeof(char));
-            glGetShaderInfoLog(fragmentShaderId, length, &length, message);
-            BRK_CORE_ERROR(fmt::format("Failed to compile fragment shader: {0}", message));
+            std::vector<char> message(static_cast<size_t>(length) + 1, '\0');
+            glGetShaderInfoLog(fragmentShaderId, length, &length, message.data());
+            BRK_CORE_ERROR("Failed to compile fragment shader: {}", message.data());
+            glDeleteShader(vertexShaderId);
             glDeleteShader(fragmentShaderId);
             return;
         }
@@ -52,13 +68,16 @@ namespace brk {
         if (result == GL_FALSE) {
             int32_t length = 0;
             glGetProgramiv(m_renderId, GL_INFO_LOG_LENGTH, &length);
-            char* message = (char*)alloca(length * sizeof(char));
-            glGetProgramInfoLog(m_renderId, length, &length, message);
-            BRK_CORE_ERROR(fmt::format("Failed to link program: {0}", message));
+            std::vector<char> message(static_cast<size_t>(length) + 1, '\0');
+            glGetProgramInfoLog(m_renderId, length, &length, message.data());
+            BRK_CORE_ERROR("Failed to link program: {}", message.data());
             glDeleteProgram(m_renderId);
+            m_renderId = 0;
             return;
         }
 
+        glDeleteShader(vertexShaderId);
+        glDeleteShader(fragmentShaderId);
     }
 
     OpenGLShader::~OpenGLShader() {
@@ -72,4 +91,40 @@ namespace brk {
     void OpenGLShader::Unbind() const {
         glUseProgram(0);
     }
+
+    void OpenGLShader::UploadInt(const std::string& name, int value) {
+        int location = GetLocation(name);
+        if (location == -1) {
+            return;
+        }
+        glUniform1i(location, value);
+    }
+
+    void OpenGLShader::UploadFloat(const std::string& name, float value) {
+        int location = GetLocation(name);
+        if (location == -1) {
+            return;
+        }
+        glUniform1f(location, value);
+    } 
+    void OpenGLShader::UploadFloat3(const std::string&name,  const glm::vec3& value) {
+        int location = GetLocation(name);
+        if (location == -1) {
+            return;
+        }
+        glUniform3f(location, value.x, value.y, value.z);
+    } 
+    void OpenGLShader::UploadMat4(const std::string&name, const glm::mat4& value) {
+        int location = GetLocation(name);
+        if (location == -1) {
+            return;
+        }
+        glUniformMatrix4fv(location, 1, GL_FALSE, glm::value_ptr(value));
+
+    } 
+
+    int OpenGLShader::GetLocation(const std::string& name) {
+        return glGetUniformLocation(m_renderId, name.c_str());
+    }
+
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include<memory>
 
 #if defined (_WIN32)
     #if defined (bedrock_EXPORTS)
@@ -25,5 +26,26 @@
             BRK_DEBUG_BREAK();                                  \
         }                                                       \
     } while (0)
+
+
+// 所有权类型定义
+template<typename T>
+using Scope = std::unique_ptr<T>;
+
+
+template<typename T, typename ...Args> // 所有权类型定义rgs
+constexpr Scope<T> CreateScope(Args... args) {
+    return std::make_unique<T>(args...);
+}
+
+template<typename T>
+using Ref = std::shared_ptr<T>;
+
+// constexpr  & if constexpr
+
+template<typename T, typename ...Args>
+constexpr Ref<T> CreateRef(Args... args) {
+    return std::make_shared<T>(args...);
+}
 
 

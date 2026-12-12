@@ -1,0 +1,17 @@
+# Bedrock C++ 代码风格（clang-format / conform.nvim 共用）
+BasedOnStyle: LLVM
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+BreakBeforeBraces: Attach
+PointerAlignment: Right
+ReferenceAlignment: Pointer
+DerivePointerAlignment: false
+NamespaceIndentation: All
+IndentCaseLabels: true
+AllowShortCaseLabelsOnASingleLine: true
+ColumnLimit: 120
+SortIncludes: Never
+AccessModifierOffset: -4
+AllowShortFunctionsOnASingleLine: Empty
+FixNamespaceComments: false

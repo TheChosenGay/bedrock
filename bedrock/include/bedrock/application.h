@@ -28,7 +28,7 @@ namespace brk {
         void InitRender();
         
     private:
-        std::shared_ptr<Shader> m_shader;
-        std::shared_ptr<VertexArray> m_vertexArray;
+        Ref<Shader> m_shader;
+        Ref<VertexArray> m_vertexArray;
     };
 }
