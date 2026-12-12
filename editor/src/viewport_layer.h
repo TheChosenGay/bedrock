@@ -1,0 +1,16 @@
+#include <bedrock.h>
+
+class ViewportLayer: public brk::Layer {
+    public:
+    ViewportLayer();
+    virtual ~ViewportLayer() = default;
+
+    virtual void OnAttach() override {}
+    virtual void OnDetach() override {}
+    virtual void OnUpdate() override;
+    virtual void OnEvent(brk::Event& event) override;
+    private:
+        Ref<brk::Shader> m_shader;
+        Ref<brk::VertexArray> m_vertexArray;
+        Ref<brk::Camera> m_camera;
+};

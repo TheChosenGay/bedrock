@@ -1,4 +1,5 @@
 #include <bedrock.h>
+#include <entry_point.h>
 
 class Game : public brk::Application {
 public:

@@ -1,5 +1,7 @@
-#include <iostream>
 #include <bedrock.h>
+#include <entry_point.h>
+#include "viewport_layer.h"
+
 
 class Editor : public brk::Application {
 public:
@@ -8,7 +10,7 @@ public:
 };
 
 Editor::Editor() {
-    
+    m_layerStack.PushLayer(new ViewportLayer());
 }
 
 Editor::~Editor() {

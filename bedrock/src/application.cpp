@@ -2,12 +2,9 @@
 #include "../src/imgui/imgui_layer.h"
 #include "../src/debug_layer.h"
 #include <glad/glad.h>
-#include "glm/ext/matrix_transform.hpp"
 #include "log.h"
 #include "event.h"
-#include "render/rhi/render.h"
-#include "render/rhi/vertex_layout.h"
-#include "render/rhi/vertex_array.h"
+#include "render/rhi/command.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 namespace brk { 
@@ -15,8 +12,7 @@ namespace brk {
         m_window = CreateWindow(WindowProps::DefaultWindowProps(1280, 720, "Bedrock"));
         m_nativeWindow = std::shared_ptr<void>(m_window->GetNativeHandle(), [](void*) {});
 
-        m_layerStack.PushLayer(new DebugLayer());
-        m_layerStack.PushLayer(new ImGuiLayer("ImGui", m_nativeWindow));
+        m_layerStack.PushOverLayer(new ImGuiLayer("ImGui", m_nativeWindow));
 
         BRK_REGISTER_OBSERVER(MouseButtonEvent, [this](const MouseButtonEvent& event) {
             m_layerStack.OnEvent(const_cast<MouseButtonEvent&>(event));
@@ -39,7 +35,6 @@ namespace brk {
         });
         
         InitRender();
-        m_shader.reset(Shader::Create("assets/default.shader"));
     }
 
     Application::~Application() {
@@ -59,41 +54,12 @@ namespace brk {
 
             m_layerStack.OnUpdate();
 
-            // render pipeline
-            Render::BeginScene();
-            glm::mat4 scale_mat = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f));
-            Render::Submit(m_vertexArray, m_shader, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
-            Render::EndScene();
-
             m_window->SwapBuffers();
         }
     }
     
     void Application::InitRender() {
-        float vertices[] = {
-            // position: 3  color: 4
-            -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.2f, 1.0f,
-             0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f,
-            -0.5f,  0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f,
-             0.5f,  0.5f, 0.0f, 0.2f, 0.3f, 0.3f, 1.0f,
-        };
-        
-        uint32_t indices[] = {
-            0, 1, 2,
-            2, 1, 3 
-        };
 
-        VertexLayout* layout = VertexLayout::Create({
-            {"aPos", ShaderDataType::Float3},
-            {"aColor", ShaderDataType::Float4}
-        });
-        // 绑定顺序: buffer -> layout
-        VertexBuffer* vertexBuffer = VertexBuffer::Create(vertices, sizeof(vertices));
-        vertexBuffer->SetLayout(layout);
-
-        IndexBuffer* indexBuffer = IndexBuffer::Create(indices, sizeof(indices));
-        
-        m_vertexArray.reset(VertexArray::Create(vertexBuffer, indexBuffer));
     }
 
     

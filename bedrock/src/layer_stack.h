@@ -12,16 +12,19 @@ namespace brk {
             
             void PushLayer(Layer* layer);
             void PopLayer(Layer* layer);
+            void PushOverLayer(Layer* layer);
+            void PopOverLayer();
             void Clear();
             void OnUpdate();
             void OnEvent(Event& event);
             
-            std::vector<Layer*>::iterator begin() { return m_Layers.begin(); }
-            std::vector<Layer*>::const_iterator begin() const { return m_Layers.begin(); }
-            std::vector<Layer*>::iterator end() { return m_Layers.end(); }
-            std::vector<Layer*>::const_iterator end() const { return m_Layers.end(); }
+            std::vector<Layer*>::iterator begin() { return m_layers.begin(); }
+            std::vector<Layer*>::const_iterator begin() const { return m_layers.begin(); }
+            std::vector<Layer*>::iterator end() { return m_layers.end(); }
+            std::vector<Layer*>::const_iterator end() const { return m_layers.end(); }
 
         private:
-            std::vector<Layer*> m_Layers;
+            std::vector<Layer*> m_layers;
+            Layer * m_overlayer;
     };
 }

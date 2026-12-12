@@ -48,4 +48,3 @@ constexpr Ref<T> CreateRef(Args... args) {
     return std::make_shared<T>(args...);
 }
 
-

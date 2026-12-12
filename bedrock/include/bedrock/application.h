@@ -4,10 +4,6 @@
 #include <string>
 #include "../src/window.h"
 #include "../src/layer_stack.h"
-#include "event.h"
-#include "../src/render/rhi/shader.h"
-#include "../src/render/rhi/buffer.h"
-#include "../src/render/rhi/vertex_array.h"
 
 namespace brk {
     class ImGuiLayer;
@@ -27,8 +23,5 @@ namespace brk {
         // 测试opengl render
         void InitRender();
         
-    private:
-        Ref<Shader> m_shader;
-        Ref<VertexArray> m_vertexArray;
     };
 }

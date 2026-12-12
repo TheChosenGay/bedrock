@@ -8,7 +8,7 @@ uniform mat4 u_ViewProjection;
 out vec4 vColor;
 void main()
 {
-    gl_Position = u_Model * vec4(aPos.x, aPos.y, aPos.z, 1.0);
+    gl_Position = u_ViewProjection * u_Model * vec4(aPos.x, aPos.y, aPos.z, 1.0);
     vColor = aColor;
 }
 

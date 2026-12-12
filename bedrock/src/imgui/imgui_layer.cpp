@@ -70,7 +70,9 @@ void ImGuiLayer::OnEvent(Event& event) {
             MouseScrollEvent& mouseScrollEvent = static_cast<MouseScrollEvent&>(event);
             io.MouseWheelH += mouseScrollEvent.GetScrollX();
             io.MouseWheel += mouseScrollEvent.GetScrollY();
-            event.markHandled();
+            if (io.WantCaptureMouse) {
+                event.markHandled();
+            }
             break;
         }
         case EventType::MouseButton: {
@@ -79,13 +81,17 @@ void ImGuiLayer::OnEvent(Event& event) {
             }
             MouseButtonEvent& mouseButtonEvent = static_cast<MouseButtonEvent&>(event);
             io.MouseDown[mouseButtonEvent.GetButton()] = mouseButtonEvent.IsPressed();
-            event.markHandled();
+            if (io.WantCaptureMouse) {
+                event.markHandled();
+            }
             break;
         }
         case EventType::MouseMoved: {
             MouseMovedEvent& mouseMovedEvent = static_cast<MouseMovedEvent&>(event);
             io.MousePos = ImVec2(mouseMovedEvent.GetX(), mouseMovedEvent.GetY());
-            event.markHandled();
+            if (io.WantCaptureMouse) {
+                event.markHandled();
+            }
             break;
         }
         case EventType::KeyboardEvent: {
@@ -94,7 +100,9 @@ void ImGuiLayer::OnEvent(Event& event) {
             if (key != ImGuiKey_None) {
                 io.AddKeyEvent(key, keyboardEvent.IsPressed());
             }
-            event.markHandled();
+            if (io.WantCaptureKeyboard) {
+                event.markHandled();
+            }
             break;
         }
         case EventType::WindowResize: {
