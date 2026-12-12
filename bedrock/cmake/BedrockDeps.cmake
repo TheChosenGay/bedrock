@@ -91,3 +91,7 @@ target_link_libraries(imgui PRIVATE glfw)
 if(APPLE)
     target_compile_definitions(imgui PRIVATE GL_SILENCE_DEPRECATION)
 endif()
+
+# stb_image 放在 vendor 里，编辑器才能索引到。third_party 被忽略，写代码时跳不进去。
+add_library(stb_image INTERFACE)
+target_include_directories(stb_image INTERFACE "${CMAKE_CURRENT_LIST_DIR}/../vendor/stb")

@@ -13,4 +13,5 @@ class ViewportLayer: public brk::Layer {
         Ref<brk::Shader> m_shader;
         Ref<brk::VertexArray> m_vertexArray;
         Ref<brk::Camera> m_camera;
+        Ref<brk::Texture2D> m_texture;
 };

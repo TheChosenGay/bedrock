@@ -6,10 +6,10 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
 
         float vertices[] = {
             // position: 3  color: 4
-            -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.2f, 1.0f,
-             0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f,
-            -0.5f,  0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f,
-             0.5f,  0.5f, 0.0f, 0.2f, 0.3f, 0.3f, 1.0f,
+            -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.2f, 1.0f, 0.0f, 0.0f,
+             0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f, 1.0f, 0.0f,
+            -0.5f,  0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f, 0.0f, 1.0f,
+             0.5f,  0.5f, 0.0f, 0.2f, 0.3f, 0.3f, 1.0f, 1.0f, 1.0f
         };
         
         uint32_t indices[] = {
@@ -19,7 +19,8 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
 
         brk::VertexLayout* layout = brk::VertexLayout::Create({
             {"aPos", brk::ShaderDataType::Float3},
-            {"aColor", brk::ShaderDataType::Float4}
+            {"aColor", brk::ShaderDataType::Float4},
+            {"aTexCoord", brk::ShaderDataType::Float2},
         });
         // 绑定顺序: buffer -> layout
         brk::VertexBuffer* vertexBuffer = brk::VertexBuffer::Create(vertices, sizeof(vertices));
@@ -31,13 +32,14 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
 
         m_camera = CreateRef<brk::OthroCamera>(glm::vec3(0.0f));
         m_shader.reset(brk::Shader::Create("assets/default.shader"));
+        m_texture.reset(brk::Texture2D::Create("assets/Lenna.jpg"));
 }
 
 void ViewportLayer::OnUpdate() {
         // render pipeline
     brk::Render::BeginScene(m_camera);
     glm::mat4 scale_mat = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f));
-    brk::Render::Submit(m_vertexArray, m_shader, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
+    brk::Render::Submit(m_vertexArray, m_shader, m_texture, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
     brk::Render::EndScene();
 }
 
