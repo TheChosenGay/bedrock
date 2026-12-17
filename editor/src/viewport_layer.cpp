@@ -5,7 +5,7 @@
 ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
 
         float vertices[] = {
-            // position: 3  color: 4
+            // position: 3  color: 4 texCoord: 2
             -0.5f, -0.5f, 0.0f, 0.8f, 0.2f, 0.2f, 1.0f, 0.0f, 0.0f,
              0.5f, -0.5f, 0.0f, 0.2f, 0.8f, 0.2f, 1.0f, 1.0f, 0.0f,
             -0.5f,  0.5f, 0.0f, 0.2f, 0.2f, 0.8f, 1.0f, 0.0f, 1.0f,

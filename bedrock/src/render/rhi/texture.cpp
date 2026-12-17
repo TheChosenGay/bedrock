@@ -12,4 +12,14 @@ namespace brk {
        }
    }
 
+    Ref<Texture2D> Texture2D::Create(const unsigned char *data, int width, int height, int channels) {
+        switch (GetRenderBackendType()) {
+            case RenderBackendType::OpenGL:
+                return CreateRef<OpenGLTexture2D>(data, width, height, channels);
+            default:
+                return nullptr;
+        }
+
+    }
+
 }

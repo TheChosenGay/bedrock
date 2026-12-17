@@ -1,13 +1,20 @@
 #include <bedrock/application.h>
 #include "../src/imgui/imgui_layer.h"
-#include "../src/debug_layer.h"
 #include <glad/glad.h>
 #include "log.h"
 #include "event.h"
 #include "render/rhi/command.h"
 #include <glm/gtc/matrix_transform.hpp>
+#include "asset/filewatcher.h"
+#include "file/filesystem.h"
 
-namespace brk { 
+namespace brk {
+
+    namespace {
+        // 新建 meta 时的初始 version
+        constexpr uint64_t kInitialMetaVersion = 1;
+    }
+
     Application::Application() {
         m_window = CreateWindow(WindowProps::DefaultWindowProps(1280, 720, "Bedrock"));
         m_nativeWindow = std::shared_ptr<void>(m_window->GetNativeHandle(), [](void*) {});
@@ -33,6 +40,10 @@ namespace brk {
         BRK_REGISTER_OBSERVER(WindowResizeEvent, [this](const WindowResizeEvent& event) {
             m_layerStack.OnEvent(const_cast<WindowResizeEvent&>(event));
         });
+
+        m_fileWatcher.reset(FileWatcher::Create("assets"));
+        // 启动file watcher 线程
+        m_fileWatcher->Start();
         
         InitRender();
     }
@@ -47,6 +58,8 @@ namespace brk {
         BRK_CORE_ERROR(name);
         while (!m_window->IsClosed()) {
             
+            HandleFileChanges();
+
             m_window->PollEvents();
 
             RenderCommand::ClearColor(glm::vec4(0.2f, 0.3f, 0.3f, 1.0f));
@@ -60,6 +73,34 @@ namespace brk {
     
     void Application::InitRender() {
 
+    }
+
+    void Application::HandleFileChanges() {
+        std::vector<FileChangeInfo> file_changes = m_fileWatcher->DrainChanges();
+        for (const FileChangeInfo& change : file_changes) {
+            if (change.type != FileChangeType::Add) {
+                continue;
+            }
+            // meta 和原子写产生的临时文件本身不生成 meta，否则会自触发循环
+            if (FileSystem::IsMetaFile(change.path) || FileSystem::IsTempFile(change.path)) {
+                continue;
+            }
+            if (!FileSystem::IsRegularFile(change.path)) {
+                continue;
+            }
+            // 已有 meta（例如移动过来的文件）不覆盖，UUID 保持不变
+            if (FileSystem::Exists(FileSystem::GetMetaPath(change.path))) {
+                continue;
+            }
+
+            const AssetType type = GetAssetTypeFromPath(change.path);
+            const UUid id = UUid::Generate();
+            const AssetMeta meta(id, kInitialMetaVersion, type, change.path);
+            if (FileSystem::WriteMeta(change.path, meta)) {
+                BRK_CORE_INFO("Created meta for {} (uuid={:016x}{:016x}, version={}, type={})",
+                              change.path, id.high, id.low, kInitialMetaVersion, AssetTypeToString(type));
+            }
+        }
     }
 
     
