@@ -227,6 +227,8 @@ Bedrock/
 
 ## 7. 里程碑划分
 
+> **当前优先（2026-12-18 起）**：先完成 2D 渲染 + 编辑器闭环（Scene → 资产管理 → Render2D 批处理 → 编辑器 UI/FBO 拖拽），详见 [`PLAN_2D_EDITOR.md`](PLAN_2D_EDITOR.md)。下表中的 M5+ 与 3D/Vulkan 路线在本期之后再推进。
+
 ### M0–M4：地基 + 可编辑闭环（不变）
 
 **验收**：编辑器摆 Mesh → 存场景 → Runtime 播放；至少 Mac + Win。
@@ -391,3 +393,4 @@ Bedrock/
 | 0.1 | 2026-11-14 | 初稿：命名、架构、渲染向 MVP |
 | 0.2 | 2026-11-14 | 扩展为五脏俱全：Audio / Collision / Physics / AI / Network；模块、选型与 M5–M9 路线图 |
 | 0.3 | 2026-11-14 | 工具链定为 CMake + Ninja；窗口与输入定为 GLFW 3.4 |
+| 0.4 | 2026-12-18 | 明确当前优先：2D 渲染 + 编辑器闭环，新增 `PLAN_2D_EDITOR.md` |

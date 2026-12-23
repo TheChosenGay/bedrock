@@ -8,6 +8,8 @@
 namespace brk {
 
     using AssetHandle = UUid;
+    const AssetHandle NullAsset = UUidNull; 
+
 
     enum class AssetType: int {
         None = 0,
@@ -39,7 +41,8 @@ namespace brk {
     inline AssetType GetAssetTypeFromPath(const std::string& filepath) {
         if (AssetPathEndsWith(filepath, ".glsl") ||
             AssetPathEndsWith(filepath, ".vert") ||
-            AssetPathEndsWith(filepath, ".frag")) {
+            AssetPathEndsWith(filepath, ".frag") ||
+            AssetPathEndsWith(filepath, ".shader")) {
             return AssetType::Shader;
         }
         if (AssetPathEndsWith(filepath, ".png") || AssetPathEndsWith(filepath, ".jpg")) {

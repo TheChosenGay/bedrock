@@ -95,3 +95,8 @@ endif()
 # stb_image 放在 vendor 里，编辑器才能索引到。third_party 被忽略，写代码时跳不进去。
 add_library(stb_image INTERFACE)
 target_include_directories(stb_image INTERFACE "${CMAKE_CURRENT_LIST_DIR}/../vendor/stb")
+
+# EnTT（v3.16.0，header-only），放在 vendor 里；代码里 #include <entt/entt.hpp>
+add_library(entt INTERFACE)
+target_include_directories(entt INTERFACE "${CMAKE_CURRENT_LIST_DIR}/../vendor/entt")
+target_compile_features(entt INTERFACE cxx_std_17)

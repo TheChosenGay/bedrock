@@ -62,6 +62,7 @@ namespace brk {
     };
 
 
+    constexpr UUid UUidNull = UUid{0,0};
 
 }
 

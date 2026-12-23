@@ -33,14 +33,48 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
         m_camera = CreateRef<brk::OthroCamera>(glm::vec3(0.0f));
         m_shader.reset(brk::Shader::Create("assets/default.shader"));
         m_texture.reset(brk::Texture2D::Create("assets/Lenna.jpg"));
+
+        brk::Render2D::InitContext();
+        m_lennaAssetHandle = brk::AssetManager::GetInstance()->AddAsset("assets/Lenna.jpg");
 }
 
 void ViewportLayer::OnUpdate() {
-        // render pipeline
-    brk::Render::BeginScene(m_camera);
-    glm::mat4 scale_mat = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f));
-    brk::Render::Submit(m_vertexArray, m_shader, m_texture, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
-    brk::Render::EndScene();
+    // render pipeline
+    //brk::Render::BeginScene(m_camera);
+    //glm::mat4 scale_mat = glm::scale(glm::mat4(1.0f), glm::vec3(0.2f));
+    //brk::Render::Submit(m_vertexArray, m_shader, m_texture, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
+    //brk::Render::EndScene();
+
+    Render();
+}
+
+
+void ViewportLayer::Render() {
+    brk::CameraData cameraData {
+        glm::mat4(1.0f),
+        m_camera->GetViewProjection(),
+    };
+
+    brk::RenderTransform transform {
+        scale: glm::vec3(0.2f),
+        translate: glm::vec3(0.5f, 0.0f, 0.0f),
+        rotation: 0.0f
+    };
+
+    brk::Render2DQuad quad = brk::Render2DQuad{
+        leftTop : glm::vec3(-0.5f, 0.5f, 0.0f),
+        leftBottom : glm::vec3(-0.5f, -0.5f, 0.0f),
+        rightBottom : glm::vec3(0.5f, -0.5f, 0.0f),
+        rightTop : glm::vec3(0.5f, 0.5f, 0.0f),
+        transform: transform,
+        texture: m_lennaAssetHandle,
+        default_texture: brk::NullAsset,
+    };
+
+    brk::Render2D::BeginScene(cameraData);
+
+    brk::Render2D::DrawQuad(quad);
+    brk::Render2D::EndScene();
 }
 
 

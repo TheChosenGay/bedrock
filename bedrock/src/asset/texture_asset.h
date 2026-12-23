@@ -12,6 +12,8 @@ namespace brk {
         virtual const AssetType GetType() const override {
             return AssetType::Texture;
         }
+
+        Ref<Texture2D> GetTexture() const {return m_texture;}
     protected:
         Ref<Texture2D> m_texture;
     };

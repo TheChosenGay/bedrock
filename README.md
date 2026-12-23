@@ -15,4 +15,6 @@
 
 完整设计见 [`docs/PROJECT.md`](docs/PROJECT.md)（文档版本 0.3）。
 
+当前优先实施计划见 [`docs/PLAN_2D_EDITOR.md`](docs/PLAN_2D_EDITOR.md)：Scene → 2D 批处理渲染 → 资产管理 → 编辑器 UI 与拖拽。
+
 Hazel 架构参考与子系统协作蓝图见 [`docs/HAZEL_ARCHITECTURE.md`](docs/HAZEL_ARCHITECTURE.md)。

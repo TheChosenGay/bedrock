@@ -9,9 +9,12 @@ class ViewportLayer: public brk::Layer {
     virtual void OnDetach() override {}
     virtual void OnUpdate() override;
     virtual void OnEvent(brk::Event& event) override;
+
+    void Render();
     private:
         Ref<brk::Shader> m_shader;
         Ref<brk::VertexArray> m_vertexArray;
         Ref<brk::Camera> m_camera;
         Ref<brk::Texture2D> m_texture;
+        brk::AssetHandle m_lennaAssetHandle;
 };

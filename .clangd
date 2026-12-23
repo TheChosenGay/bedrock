@@ -9,6 +9,7 @@ CompileFlags:
     - -I/Users/daishan/Bedrock/bedrock/third_party/imgui/backends
     - -I/Users/daishan/Bedrock/bedrock/third_party/glm
     - -I/Users/daishan/Bedrock/bedrock/vendor/stb
+    - -I/Users/daishan/Bedrock/bedrock/vendor/entt
     - -DGLFW_INCLUDE_NONE
 ---
 If:

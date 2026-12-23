@@ -1,6 +1,6 @@
 #pragma once
 
-#include "uuid.h"
+#include "log.h"
 #include "asset.h"
 #include "bedrock/core.h"
 #include <string>
@@ -9,17 +9,26 @@
 namespace brk {
     class AssetManager {
     public:
-        Ref<AssetHandle> GetAsset(const UUid& id) {
-            return m_assets[id];
-        }
-
-        void AddAsset(const std::string& filepath) {
+        AssetHandle AddAsset(const std::string& filepath) {
             auto& importer = m_importers[GetAssetType(filepath)];
             if (importer) {
                 auto asset = importer->Import(filepath);
+                // 获取UUid 并 注册
+                AssetHandle handle= AssetHandle::Generate();
+                m_assets[handle] = asset;
+                return handle;
             }
-            // 获取UUid 并 注册
+            BRK_CORE_ERROR("Failed to import asset: {}", filepath); 
+            return NullAsset;
+        }
 
+        Ref<Asset> GetAsset(AssetHandle handle) {
+            return (m_assets.find(handle) == m_assets.end()) ? nullptr : m_assets[handle];
+        }
+
+        static AssetManager *GetInstance() {
+            static AssetManager instance;
+            return &instance;
         }
     private:
         static AssetType GetAssetType(const std::string& filepath) {
@@ -28,6 +37,6 @@ namespace brk {
 
     private:
         static std::unordered_map<AssetType, Scope<AssetImporter>> m_importers;
-        std::unordered_map<UUid, Ref<AssetHandle>> m_assets;
+        std::unordered_map<AssetHandle, Ref<Asset>> m_assets;
     };
 }
