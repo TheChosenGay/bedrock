@@ -25,6 +25,12 @@ namespace brk {
         }
     }
 
+    void LayerStack::OnImGuiRender() {
+        for (auto layer : m_layers) {
+            layer->OnImGuiRender();
+        }
+    }
+
     void LayerStack::OnEvent(Event& event) {
         for (auto it = m_layers.rbegin(); it != m_layers.rend(); ++it) {
             (*it)->OnEvent(event);

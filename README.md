@@ -17,4 +17,6 @@
 
 当前优先实施计划见 [`docs/PLAN_2D_EDITOR.md`](docs/PLAN_2D_EDITOR.md)：Scene → 2D 批处理渲染 → 资产管理 → 编辑器 UI 与拖拽。
 
+FBO 与 ImGui 集成原理与实现方案笔记见 [`docs/FBO_AND_IMGUI.md`](docs/FBO_AND_IMGUI.md)。
+
 Hazel 架构参考与子系统协作蓝图见 [`docs/HAZEL_ARCHITECTURE.md`](docs/HAZEL_ARCHITECTURE.md)。

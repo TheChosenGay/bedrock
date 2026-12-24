@@ -14,6 +14,8 @@ namespace brk {
     virtual ~Texture2D() {}
     virtual void Bind(int slot) = 0;
     virtual void Unbind() = 0;
+    virtual unsigned int GetRenderId() const = 0;
+    virtual void Resize(int width, int height) = 0;
 
     static Ref<Texture2D> Create(const unsigned char *data, int width, int height, int channels);
     static Texture2D* Create(const std::string& filepath);

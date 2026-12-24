@@ -19,7 +19,8 @@ namespace brk {
         m_window = CreateWindow(WindowProps::DefaultWindowProps(1280, 720, "Bedrock"));
         m_nativeWindow = std::shared_ptr<void>(m_window->GetNativeHandle(), [](void*) {});
 
-        m_layerStack.PushOverLayer(new ImGuiLayer("ImGui", m_nativeWindow));
+        m_imguiLayer = new ImGuiLayer("ImGui", m_nativeWindow);
+        m_layerStack.PushOverLayer(m_imguiLayer);
 
         BRK_REGISTER_OBSERVER(MouseButtonEvent, [this](const MouseButtonEvent& event) {
             m_layerStack.OnEvent(const_cast<MouseButtonEvent&>(event));
@@ -66,6 +67,10 @@ namespace brk {
             RenderCommand::Clear();
 
             m_layerStack.OnUpdate();
+
+            m_imguiLayer->Begin();
+            m_layerStack.OnImGuiRender();
+            m_imguiLayer->End();
 
             m_window->SwapBuffers();
         }

@@ -10,6 +10,9 @@ namespace brk {
 
         virtual void Bind(int slot) override;
         virtual void Unbind() override;
+        virtual unsigned int GetRenderId() const override { return m_renderId; }
+        virtual void Resize(int width, int height) override;
+
     private:
         unsigned int m_renderId;
     };

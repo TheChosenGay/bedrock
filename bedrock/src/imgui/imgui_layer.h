@@ -13,6 +13,9 @@ public:
     virtual void OnAttach() override;
     virtual void OnDetach() override;
     virtual void OnUpdate() override;
+    virtual void OnImGuiRender() override;
+    void Begin();
+    void End();
     virtual void OnEvent(Event& event) override;
 protected:
     std::weak_ptr<void> m_NativeWindow;

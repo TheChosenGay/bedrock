@@ -9,7 +9,7 @@ constexpr int ELEMENT_INDEX_NUM = 6;
 
 constexpr int MAX_VERTEX_NUM = 4 * 10000; // 10000 quads
 constexpr int MAX_INDEX_NUM = ELEMENT_INDEX_NUM * 10000; // 10000 quads
-constexpr int MAX_TEXTURE_SLOTS = 16; 
+constexpr int MAX_TEXTURE_SLOTS = 16;
 
 struct Render2DVertex {
     glm::vec3 position;

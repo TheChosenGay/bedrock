@@ -16,6 +16,8 @@ namespace brk {
         std::shared_ptr<void> m_nativeWindow;
         std::unique_ptr<FileWatcher> m_fileWatcher;
         LayerStack m_layerStack;
+        ImGuiLayer *m_imguiLayer;
+    
         friend Application *CreateApplication();
     private:
         void HandleFileChanges();

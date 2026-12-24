@@ -11,6 +11,7 @@
 #include "../src/render/rhi/vertex_layout.h"
 #include "../src/render/rhi/texture.h"
 #include "../src/render/rhi/render2d.h"
+#include "../src/render/rhi/framebuffer.h"
 #include "../src/asset/asset.h"
 #include "../src/asset/manager.h"
 #include "../src/scene/scene.h"

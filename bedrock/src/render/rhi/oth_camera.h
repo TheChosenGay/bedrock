@@ -22,15 +22,29 @@ namespace brk {
             return m_viewProjection;
         }
 
+        virtual void SetViewportSize(int width, int height) override {
+            if (width <= 0 || height <= 0) {
+                return;
+            }
+            m_viewportWidth = width;
+            m_viewportHeight = height;
+            RecalculateViewProjection();
+        }
+
     private:
         void RecalculateViewProjection() {
             glm::mat4 view = glm::translate(glm::mat4(1.0f), m_position);
-            glm::mat4 projection = glm::ortho(-1.0f, 1.0f, -1.0f, 1.0f, m_near, m_far);
+            float aspect = static_cast<float>(m_viewportWidth) / static_cast<float>(m_viewportHeight);
+            float halfHeight = 1.0f;
+            float halfWidth = halfHeight * aspect;
+            glm::mat4 projection = glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, m_near, m_far);
             m_viewProjection = projection * view;
         }
     private:
         glm::vec3 m_position;
         float m_near, m_far;
+        int m_viewportWidth = 1;
+        int m_viewportHeight = 1;
         glm::mat4 m_viewProjection;
     };
 }

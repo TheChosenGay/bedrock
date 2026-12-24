@@ -16,6 +16,7 @@ namespace brk {
             void PopOverLayer();
             void Clear();
             void OnUpdate();
+            void OnImGuiRender();
             void OnEvent(Event& event);
             
             std::vector<Layer*>::iterator begin() { return m_layers.begin(); }

@@ -1,5 +1,5 @@
 #include "viewport_layer.h"
-
+#include <imgui.h>
 
 
 ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
@@ -31,8 +31,10 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
         m_vertexArray.reset(brk::VertexArray::Create(vertexBuffer, indexBuffer));
 
         m_camera = CreateRef<brk::OthroCamera>(glm::vec3(0.0f));
+        m_camera->SetViewportSize(1280, 720);
         m_shader.reset(brk::Shader::Create("assets/default.shader"));
         m_texture.reset(brk::Texture2D::Create("assets/Lenna.jpg"));
+        m_fbo.reset(brk::FrameBuffer::Create(1280, 720));
 
         brk::Render2D::InitContext();
         m_lennaAssetHandle = brk::AssetManager::GetInstance()->AddAsset("assets/Lenna.jpg");
@@ -45,7 +47,35 @@ void ViewportLayer::OnUpdate() {
     //brk::Render::Submit(m_vertexArray, m_shader, m_texture, glm::translate(glm::mat4(1.0f), glm::vec3(0.5f, 0.0f, 0.0f)) * scale_mat);
     //brk::Render::EndScene();
 
+    // logic
+
+    // render
+    int width = static_cast<int>(m_viewportSize.x);
+    int height = static_cast<int>(m_viewportSize.y);
+    if (width <= 0 || height <= 0) {
+        return;
+    }
+    if (width != m_fbo->GetWidth() || height != m_fbo->GetHeight()) {
+        m_fbo->Resize(width, height);
+        m_camera->SetViewportSize(width, height);
+    }
+
+    m_fbo->Bind();
+    brk::RenderCommand::ClearColor(glm::vec4(0.1f, 0.1f, 0.1f, 1.0f));
+    brk::RenderCommand::Clear();
     Render();
+    m_fbo->Unbind();
+}
+
+void ViewportLayer::OnImGuiRender() {
+    ImGui::Begin("Viewport");
+    ImVec2 avail = ImGui::GetContentRegionAvail();
+    if (avail.x > 0.0f && avail.y > 0.0f) {
+        // 方案 A：本帧尺寸记录给下一帧渲染 FBO 用
+        m_viewportSize = {avail.x, avail.y};
+        ImGui::Image((ImTextureID)(uint64_t)m_fbo->GetColorAttachmentId(), avail, ImVec2(0, 1), ImVec2(1, 0));
+    }
+    ImGui::End();
 }
 
 

@@ -128,14 +128,14 @@ void ImGuiLayer::OnDetach() {
     ImGui::DestroyContext();
 }
 
-void ImGuiLayer::OnUpdate() {
+void ImGuiLayer::Begin() {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
     ImGui::DockSpaceOverViewport(0, nullptr, ImGuiDockNodeFlags_PassthruCentralNode);
-    
-    ImGui::ShowDemoWindow();
-    
+}
+
+void ImGuiLayer::End() {
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
@@ -146,6 +146,13 @@ void ImGuiLayer::OnUpdate() {
         ImGui::RenderPlatformWindowsDefault();
         glfwMakeContextCurrent(backupContext);
     }
+}
+
+void ImGuiLayer::OnImGuiRender() {
+    ImGui::ShowDemoWindow();
+}
+
+void ImGuiLayer::OnUpdate() {
 }
 
 }
