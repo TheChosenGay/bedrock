@@ -1,9 +1,47 @@
 #pragma once
 
 #include "asset/asset.h"
+#include <filesystem>
 #include <string>
 
 namespace brk {
+
+
+    // 惰性文件范围对象：只保存遍历参数，begin() 时才打开目录流，可以 for 直接遍历。
+    // 只产出普通文件，自动跳过 .meta / .tmp；遍历顺序不保证。
+    class FileList {
+    public:
+        class Iterator {
+        public:
+            // 默认构造得到 end 哨兵。
+            Iterator() = default;
+            Iterator(const std::string& path, bool recursive);
+            const std::string& operator*() const;
+            Iterator& operator++();
+            bool operator==(const Iterator& other) const;
+            bool operator!=(const Iterator& other) const;
+        private:
+            // 前进一步，失败或到结尾返回 false。
+            bool Step();
+            // 从当前位置开始前进，直到停在第一个有效文件或 end。
+            void AdvanceToValidFile();
+
+            std::filesystem::recursive_directory_iterator m_it;
+            std::string m_current;
+            bool m_recursive = false;
+        };
+
+        Iterator begin() const;
+        Iterator end() const;
+    private:
+        friend class FileSystem;
+        FileList(const std::string& path, bool recursive)
+            : m_path(path), m_recursive(recursive) {}
+
+        std::string m_path;
+        bool m_recursive = false;
+    };
+
 
     // 通用文件操作 + 资产 meta 文件的命名/读写约定。
     // 不依赖 AssetManager / FileChangeInfo，所有函数都应在主线程调用。
@@ -37,6 +75,7 @@ namespace brk {
         // meta 文件是与资产并排的 sidecar：foo.png -> foo.png.meta
         static std::string GetMetaPath(const std::string& assetPath);
         static bool IsMetaFile(const std::string& path);
+        static bool HasMetaFile (const std::string& path);
         static bool IsTempFile(const std::string& path);
 
         // meta 文本格式为 key=value：
@@ -52,6 +91,11 @@ namespace brk {
         // 不涉及 AssetManager 的路径索引更新；meta 移动失败时会回滚文件移动。
         // 只支持普通文件，不支持目录或 .meta 文件本身。
         static bool MoveFileWithMeta(const std::string& from, const std::string& to);
+
+        // 获取当前目录的文件
+        static FileList ListFiles(const std::string& path);
+        // 获取当前目录下的文件（递归）
+        static FileList ListFilesRecursive(const std::string& path);
     };
 
 }

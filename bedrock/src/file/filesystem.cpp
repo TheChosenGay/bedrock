@@ -7,10 +7,11 @@
 #include <sstream>
 
 namespace brk {
-
     namespace {
 
         namespace fs = std::filesystem;
+
+
 
         bool EndsWith(const std::string& str, const std::string& suffix) {
             return str.size() >= suffix.size() &&
@@ -50,6 +51,81 @@ namespace brk {
         }
 
     } // namespace
+
+    // ---- FileList ----
+
+    FileList::Iterator::Iterator(const std::string& path, bool recursive)
+        : m_recursive(recursive) {
+        std::error_code ec;
+        m_it = fs::recursive_directory_iterator(path, fs::directory_options::skip_permission_denied, ec);
+        if (ec) {
+            BRK_CORE_ERROR("FileList: failed to open directory {}: {}", path, ec.message());
+            // 保持 end 状态，循环一次都不执行。
+            m_it = fs::recursive_directory_iterator();
+            return;
+        }
+        AdvanceToValidFile();
+    }
+
+    const std::string& FileList::Iterator::operator*() const {
+        return m_current;
+    }
+
+    bool FileList::Iterator::Step() {
+        // 非递归模式：在推进前禁止进入当前目录项（若是目录），等价于只遍历第一层。
+        if (!m_recursive) {
+            m_it.disable_recursion_pending();
+        }
+        std::error_code ec;
+        m_it.increment(ec);
+        if (ec) {
+            BRK_CORE_ERROR("FileList: failed to iterate directory: {}", ec.message());
+            m_it = fs::recursive_directory_iterator();
+            return false;
+        }
+        return m_it != fs::recursive_directory_iterator();
+    }
+
+    void FileList::Iterator::AdvanceToValidFile() {
+        while (m_it != fs::recursive_directory_iterator()) {
+            std::error_code ec;
+            if (m_it->is_regular_file(ec) && !ec) {
+                const std::string path = m_it->path().generic_string();
+                if (!FileSystem::IsMetaFile(path) && !FileSystem::IsTempFile(path)) {
+                    m_current = path;
+                    return;
+                }
+            }
+            if (!Step()) {
+                break;
+            }
+        }
+        m_current.clear();
+    }
+
+    FileList::Iterator& FileList::Iterator::operator++() {
+        if (m_it != fs::recursive_directory_iterator()) {
+            Step();
+        }
+        AdvanceToValidFile();
+        return *this;
+    }
+
+    bool FileList::Iterator::operator==(const Iterator& other) const {
+        return m_it == other.m_it;
+    }
+
+    bool FileList::Iterator::operator!=(const Iterator& other) const {
+        return !(*this == other);
+    }
+
+    FileList::Iterator FileList::begin() const {
+        return Iterator(m_path, m_recursive);
+    }
+
+    FileList::Iterator FileList::end() const {
+        return Iterator();
+    }
 
     // ---- 路径 ----
 
@@ -278,6 +354,13 @@ namespace brk {
         return EndsWith(path, ".meta");
     }
 
+    bool FileSystem::HasMetaFile(const std::string& path) {
+        if (path.empty()) {
+            return false;
+        }
+        return Exists(GetMetaPath(path));
+    }
+
     bool FileSystem::IsTempFile(const std::string& path) {
         return EndsWith(path, ".tmp");
     }
@@ -416,6 +499,14 @@ namespace brk {
             }
         }
         return true;
+    }
+
+    FileList FileSystem::ListFiles(const std::string& path) {
+        return FileList(path, false);
+    }
+
+    FileList FileSystem::ListFilesRecursive(const std::string& path) {
+        return FileList(path, true);
     }
 
 }

@@ -75,11 +75,19 @@ namespace brk {
         uint64_t GetVersion() const { return m_version; }
         AssetType GetType() const { return m_type; }
         const std::string& GetPath() const { return m_path; }
+
+        bool operator==(const AssetMeta& other) const {
+            return m_assetId == other.m_assetId && m_version == other.m_version &&
+                   m_type == other.m_type && m_path == other.m_path;
+        }
+
     protected:
         AssetHandle m_assetId;
         uint64_t m_version = 0;
         AssetType m_type = AssetType::None;
         std::string m_path;
     };
+
+    static AssetMeta NullMeta{UUidNull, 0, AssetType::None, ""};
 }
 

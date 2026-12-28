@@ -8,6 +8,9 @@ namespace brk {
     struct UUid {
         uint64_t high = 0;
         uint64_t low = 0;
+        std::string ToString() {
+            return std::to_string(high) + "-" + std::to_string(low); 
+        }
 
         // 生成 RFC 4122 version 4（随机）UUID：
         // 128 位随机数，其中 6 位固定为版本号和变体位，实际约 122 位随机。

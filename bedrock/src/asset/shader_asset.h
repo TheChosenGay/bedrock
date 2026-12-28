@@ -9,6 +9,10 @@ namespace brk {
         ShaderAsset(const Ref<Shader>& shader) : m_shader(shader) {}
         const AssetType GetType() const override { return AssetType::Shader; }
         virtual ~ShaderAsset() = default;
+        void Bind() const {m_shader->Bind();}
+        void Unbind() const {m_shader->Unbind();}
+        void UploadInt(const std::string& name, int value) { m_shader->UploadInt(name, value); }
+        void UploadMat4(const std::string& name, const glm::mat4& value) { m_shader->UploadMat4(name, value); }
     protected:
         Ref<Shader> m_shader;
     };

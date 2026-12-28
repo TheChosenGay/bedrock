@@ -1,5 +1,7 @@
 #include "render2d.h"
 #include "asset/asset.h"
+#include "asset/shader_asset.h"
+#include "log.h"
 #include "render/rhi/vertex_array.h"
 #include "render/rhi/command.h"
 #include "asset/manager.h"
@@ -143,7 +145,10 @@ void Render2D::Flush() {
     va->Bind();
 
     // 这里按道理也应该用AssetManager
-    Shader *shader = Shader::Create("assets/quad.shader");
+    Ref<ShaderAsset> shader = std::static_pointer_cast<ShaderAsset>(AssetManager::GetInstance()->GetAsset("assets/quad.shader"));
+    if (!shader) {
+        BRK_CORE_ERROR("Failed to load quad shader");
+    }
     shader->Bind();
 
     for (int i = 0; i < MAX_TEXTURE_SLOTS; ++i) {

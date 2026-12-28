@@ -37,7 +37,7 @@ ViewportLayer::ViewportLayer(): Layer("ViewportLayer") {
         m_fbo.reset(brk::FrameBuffer::Create(1280, 720));
 
         brk::Render2D::InitContext();
-        m_lennaAssetHandle = brk::AssetManager::GetInstance()->AddAsset("assets/Lenna.jpg");
+        m_lennaAssetHandle = brk::AssetManager::GetInstance()->GetAssetHandle("assets/Lenna.jpg");
 }
 
 void ViewportLayer::OnUpdate() {
@@ -68,7 +68,7 @@ void ViewportLayer::OnUpdate() {
 }
 
 void ViewportLayer::OnImGuiRender() {
-    ImGui::Begin("Viewport");
+    ImGui::Begin("Scene");
     ImVec2 avail = ImGui::GetContentRegionAvail();
     if (avail.x > 0.0f && avail.y > 0.0f) {
         // 方案 A：本帧尺寸记录给下一帧渲染 FBO 用

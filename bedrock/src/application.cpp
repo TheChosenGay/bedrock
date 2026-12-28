@@ -1,6 +1,7 @@
 #include <bedrock/application.h>
 #include "../src/imgui/imgui_layer.h"
 #include <glad/glad.h>
+#include "asset/manager.h"
 #include "log.h"
 #include "event.h"
 #include "render/rhi/command.h"
@@ -42,7 +43,9 @@ namespace brk {
             m_layerStack.OnEvent(const_cast<WindowResizeEvent&>(event));
         });
 
-        m_fileWatcher.reset(FileWatcher::Create("assets"));
+        AssetManager::GetInstance()->LoadMeta();
+
+        m_fileWatcher.reset(FileWatcher::Create(AssetManager::GetInstance()->GetRootPath()));
         // 启动file watcher 线程
         m_fileWatcher->Start();
         
@@ -98,9 +101,15 @@ namespace brk {
                 continue;
             }
 
+            // 监听事件给的是绝对路径（物理路径），存进 meta 的统一是相对资产根的虚拟路径。
+            const std::string virtualPath = AssetManager::GetInstance()->ToVirtualPath(change.path);
+            if (virtualPath.empty()) {
+                continue;
+            }
+
             const AssetType type = GetAssetTypeFromPath(change.path);
             const UUid id = UUid::Generate();
-            const AssetMeta meta(id, kInitialMetaVersion, type, change.path);
+            const AssetMeta meta(id, kInitialMetaVersion, type, virtualPath);
             if (FileSystem::WriteMeta(change.path, meta)) {
                 BRK_CORE_INFO("Created meta for {} (uuid={:016x}{:016x}, version={}, type={})",
                               change.path, id.high, id.low, kInitialMetaVersion, AssetTypeToString(type));
