@@ -14,6 +14,7 @@ namespace brk {
         }
 
         Ref<Texture2D> GetTexture() const {return m_texture;}
+        void Bind(int slot) { m_texture->Bind(slot); }
     protected:
         Ref<Texture2D> m_texture;
     };

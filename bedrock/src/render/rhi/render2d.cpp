@@ -148,16 +148,16 @@ void Render2D::Flush() {
     Ref<ShaderAsset> shader = std::static_pointer_cast<ShaderAsset>(AssetManager::GetInstance()->GetAsset("assets/quad.shader"));
     if (!shader) {
         BRK_CORE_ERROR("Failed to load quad shader");
+    } else {
+        shader->Bind();
     }
-    shader->Bind();
 
     for (int i = 0; i < MAX_TEXTURE_SLOTS; ++i) {
         if (s_render2DData->textures[i] != NullAsset) {
             shader->UploadInt("u_Textures[" + std::to_string(i) + "]", i);
-            Ref<Asset> asset = AssetManager::GetInstance()->GetAsset(s_render2DData->textures[i]);
-            if (asset && asset->GetType() == AssetType::Texture) {
-                auto texture = std::static_pointer_cast<Texture2DAsset>(asset);
-                texture->GetTexture()->Bind(i);
+            Ref<Texture2DAsset> texture = std::static_pointer_cast<Texture2DAsset>(AssetManager::GetInstance()->GetAsset(s_render2DData->textures[i]));
+            if (texture) {
+                texture->Bind(i);
             } else {
                 BRK_CORE_ERROR("Texture asset expected for slot {}", i);
             }
