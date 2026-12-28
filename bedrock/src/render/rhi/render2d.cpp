@@ -144,13 +144,12 @@ void Render2D::Flush() {
     VertexArray* va = VertexArray::Create(vertexBuffer, indexBuffer);
     va->Bind();
 
-    // 这里按道理也应该用AssetManager
     Ref<ShaderAsset> shader = std::static_pointer_cast<ShaderAsset>(AssetManager::GetInstance()->GetAsset("assets/quad.shader"));
     if (!shader) {
         BRK_CORE_ERROR("Failed to load quad shader");
-    } else {
-        shader->Bind();
-    }
+        return;
+    } 
+    shader->Bind();
 
     for (int i = 0; i < MAX_TEXTURE_SLOTS; ++i) {
         if (s_render2DData->textures[i] != NullAsset) {
